@@ -1188,42 +1188,56 @@
     <!-- Main Content Area -->
     <main class="main-container">
 
-      <!-- KPI Summary Cards -->
-      <section class="kpi-grid" aria-label="Business summary">
+      <!-- Monthly report scope. Customer Khata stays all-time. -->
+      <section class="card no-print" aria-label="Monthly report">
+        <div class="card-body" style="display:flex; align-items:center; justify-content:space-between; gap:0.85rem; flex-wrap:wrap;">
+          <div class="min-w-0">
+            <h2 class="card-title" style="font-size:1.02rem;">Monthly Dashboard</h2>
+            <p class="card-subtitle" id="reportMonthHint">Totals are for the selected calendar month. Customer Khata keeps the full ledger.</p>
+          </div>
+          <div style="width:100%; max-width:240px;">
+            <label for="reportMonthSelect" class="label-text">Report Month</label>
+            <select id="reportMonthSelect" aria-label="Select report month"></select>
+          </div>
+        </div>
+      </section>
+
+      <!-- KPI Summary Cards (selected calendar month only) -->
+      <section class="kpi-grid" aria-label="Monthly business summary">
         <div class="kpi-card kpi-indigo">
           <div class="kpi-top">
-            <span class="kpi-label">Kul Farokht</span>
+            <span class="kpi-label">Monthly Sales</span>
             <span class="kpi-icon" style="background:var(--indigo-50); color:var(--indigo-900);">💰</span>
           </div>
           <div class="kpi-value tabular-nums" style="color:var(--indigo-950);" id="kpiTotalSales">Rs. 0</div>
-          <div class="kpi-sub">Total Sales Billed</div>
+          <div class="kpi-sub">Total revenue billed this month</div>
         </div>
 
         <div class="kpi-card kpi-emerald">
           <div class="kpi-top">
-            <span class="kpi-label">Wasool (Paid)</span>
+            <span class="kpi-label">Collected Cash</span>
             <span class="kpi-icon" style="background:var(--emerald-50); color:var(--emerald-600);">✅</span>
           </div>
           <div class="kpi-value tabular-nums" style="color:var(--emerald-600);" id="kpiTotalPaid">Rs. 0</div>
-          <div class="kpi-sub">Cash Collected</div>
+          <div class="kpi-sub">Cash received this month</div>
         </div>
 
         <div class="kpi-card kpi-amber">
           <div class="kpi-top">
-            <span class="kpi-label">Baaki (Dues)</span>
+            <span class="kpi-label">Monthly Udhar</span>
             <span class="kpi-icon" style="background:var(--amber-50); color:var(--amber-600);">⏳</span>
           </div>
           <div class="kpi-value tabular-nums" style="color:var(--amber-600);" id="kpiTotalDue">Rs. 0</div>
-          <div class="kpi-sub" id="kpiDueCustomersCount">0 Pending Accounts</div>
+          <div class="kpi-sub" id="kpiDueCustomersCount">Remaining on this month's bills</div>
         </div>
 
         <div class="kpi-card kpi-purple">
           <div class="kpi-top">
-            <span class="kpi-label">Volume &amp; Bills</span>
+            <span class="kpi-label">Bags Sold</span>
             <span class="kpi-icon" style="background:var(--indigo-50); color:var(--indigo-700);">🌾</span>
           </div>
           <div class="kpi-value tabular-nums" style="color:var(--indigo-900);" id="kpiTotalBags">0 Bags</div>
-          <div class="kpi-sub" id="kpiTotalReceipts">0 Receipts Issued</div>
+          <div class="kpi-sub" id="kpiTotalReceipts">0 bills this month</div>
         </div>
       </section>
 
@@ -1358,8 +1372,14 @@
                 </div>
 
                 <button type="submit" class="btn-emerald" style="width:100%; min-height:52px; font-size:1rem;">
-                  <span>💾</span> Save Sale &amp; Open Receipt
+                  <span>💾</span> Save Sale
                 </button>
+                <button type="button" id="printCurrentReceiptBtn" class="btn-primary" style="width:100%; min-height:52px; font-size:1rem;">
+                  <span>🖨️</span> Print / WhatsApp Receipt
+                </button>
+                <p style="margin:0; font-size:0.74rem; color:var(--slate-500); font-weight:600; text-align:center;">
+                  Save Sale stores the bill and updates Khata. Print only previews this form and does not use an invoice number.
+                </p>
               </div>
             </div>
           </div>
@@ -1375,7 +1395,7 @@
           <div class="card-header">
             <div>
               <h2 class="card-title">Sales Records</h2>
-              <p class="card-subtitle">Isolated bills for <strong id="salesOwnerGmailLabel"></strong></p>
+              <p class="card-subtitle"><strong id="salesMonthLabel">This month</strong> bills for <strong id="salesOwnerGmailLabel"></strong></p>
             </div>
             <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
               <button type="button" onclick="exportAllToExcel()" class="btn-outline" style="font-size:0.8rem;">
@@ -1433,7 +1453,7 @@
           <div class="card-header">
             <div>
               <h2 class="card-title">Customer Khata Ledger</h2>
-              <p class="card-subtitle">Per-customer total billed, Wasool &amp; net Baaki</p>
+              <p class="card-subtitle">Permanent all-time ledger — not reset when the month changes</p>
             </div>
             <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
               <button type="button" id="toggleOnlyBaakiBtn" class="btn-outline" style="font-size:0.8rem;">
@@ -1867,6 +1887,8 @@
       let paidManuallyEdited = false;
       let onlyBaakiCustomers = false;
       let isThermalPreview = false;
+      let selectedReportMonth = '';
+      let reportMonthFollowsToday = true;
       let confirmCallback = null;
       let deferredInstallPrompt = null;
       let firebaseAppInstance = null;
@@ -1956,6 +1978,66 @@
           }
         });
         return `PCF-${maxNum + 1}`;
+      }
+
+      function currentMonthKey(date = new Date()) {
+        return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+      }
+
+      function monthLabel(key) {
+        const parts = String(key || '').split('-');
+        const year = Number(parts[0]);
+        const month = Number(parts[1]);
+        if (!year || !month) return 'This month';
+        return new Date(year, month - 1, 1).toLocaleString('en-US', { month: 'long', year: 'numeric' });
+      }
+
+      function saleMonthKey(sale) {
+        const fromDate = String(sale?.date || '').slice(0, 7);
+        if (/^\d{4}-\d{2}$/.test(fromDate)) return fromDate;
+        if (sale?.updatedAt) {
+          const parsed = new Date(sale.updatedAt);
+          if (!Number.isNaN(parsed.getTime())) return currentMonthKey(parsed);
+        }
+        return '';
+      }
+
+      function activeReportMonth() {
+        if (reportMonthFollowsToday || !selectedReportMonth) return currentMonthKey();
+        return selectedReportMonth;
+      }
+
+      function getAvailableReportMonths() {
+        const months = new Set([currentMonthKey()]);
+        salesRecords.forEach((sale) => {
+          const key = saleMonthKey(sale);
+          if (key) months.add(key);
+        });
+        return Array.from(months).sort().reverse();
+      }
+
+      function salesForReportMonth(monthKey = activeReportMonth()) {
+        return salesRecords.filter((sale) => saleMonthKey(sale) === monthKey);
+      }
+
+      function cashCollectedInMonth(monthKey) {
+        let total = 0;
+        salesRecords.forEach((sale) => {
+          const history = Array.isArray(sale.paymentHistory) ? sale.paymentHistory : [];
+          if (history.length > 0) {
+            history.forEach((payment) => {
+              if (String(payment.date || '').slice(0, 7) === monthKey) {
+                total += Number(payment.amount) || 0;
+              }
+            });
+            const recorded = history.reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0);
+            const unrecorded = Math.max(0, (Number(sale.paidAmount) || 0) - recorded);
+            if (unrecorded > 0 && saleMonthKey(sale) === monthKey) total += unrecorded;
+          } else if (saleMonthKey(sale) === monthKey) {
+            total += Number(sale.paidAmount) || 0;
+          }
+        });
+        return total;
       }
 
       function statusBadgeHtml(status) {
@@ -2519,6 +2601,8 @@
 
         loadScopedLocalState(email);
         saveScopedLocalState(); // Ensures isolated keys exist with clean Rs. 0 & default backupEmail
+        selectedReportMonth = currentMonthKey();
+        reportMonthFollowsToday = true;
 
         el('loginScreen')?.classList.add('hidden');
         el('appShell')?.classList.remove('hidden');
@@ -2710,24 +2794,57 @@
         if (el('headerBrandSub')) el('headerBrandSub').textContent = appSettings.businessAddress || 'Sales & Khata System';
       }
 
+      function renderReportMonthSelect() {
+        const select = el('reportMonthSelect');
+        const active = activeReportMonth();
+        const months = getAvailableReportMonths();
+        const selected = months.includes(active) ? active : currentMonthKey();
+        if (!months.includes(selectedReportMonth)) {
+          selectedReportMonth = selected;
+          reportMonthFollowsToday = selected === currentMonthKey();
+        }
+        if (select) {
+          const previous = select.value;
+          select.innerHTML = months.map((key) => {
+            const suffix = key === currentMonthKey() ? ' (This month)' : '';
+            return `<option value="${escapeHtml(key)}">${escapeHtml(monthLabel(key))}${suffix}</option>`;
+          }).join('');
+          select.value = months.includes(previous) && !reportMonthFollowsToday ? previous : selected;
+          if (reportMonthFollowsToday) select.value = currentMonthKey();
+        }
+        const label = monthLabel(activeReportMonth());
+        if (el('reportMonthHint')) {
+          el('reportMonthHint').textContent = `Showing ${label}. A new calendar month starts these totals at zero. Customer Khata keeps every past bill.`;
+        }
+        if (el('salesMonthLabel')) el('salesMonthLabel').textContent = label;
+      }
+
       function renderKPIs() {
-        let totalSales = 0, totalPaid = 0, totalDue = 0, totalBags = 0;
-        salesRecords.forEach((s) => {
+        renderReportMonthSelect();
+        const monthKey = activeReportMonth();
+        const monthSales = salesForReportMonth(monthKey);
+        let totalSales = 0, totalDue = 0, totalBags = 0;
+        const dueCustomers = new Set();
+        monthSales.forEach((s) => {
           totalSales += Number(s.totalAmount) || 0;
-          totalPaid += Number(s.paidAmount) || 0;
           totalDue += Number(s.balanceAmount) || 0;
           totalBags += Number(s.qty) || 0;
+          if ((Number(s.balanceAmount) || 0) > 0) dueCustomers.add((s.customerName || 'Walk-in').trim());
         });
-
-        const dueCustomers = getCustomerSummaries().filter((c) => c.netBalance > 0).length;
+        const totalPaid = cashCollectedInMonth(monthKey);
         const nextId = getNextReceiptNumber();
+        const dueCount = dueCustomers.size;
 
         if (el('kpiTotalSales')) el('kpiTotalSales').textContent = formatPKR(totalSales);
         if (el('kpiTotalPaid')) el('kpiTotalPaid').textContent = formatPKR(totalPaid);
         if (el('kpiTotalDue')) el('kpiTotalDue').textContent = formatPKR(totalDue);
-        if (el('kpiDueCustomersCount')) el('kpiDueCustomersCount').textContent = `${dueCustomers} Pending Account${dueCustomers === 1 ? '' : 's'}`;
+        if (el('kpiDueCustomersCount')) {
+          el('kpiDueCustomersCount').textContent = dueCount > 0
+            ? `${dueCount} customer${dueCount === 1 ? '' : 's'} still owe on this month's bills`
+            : 'No remaining udhar on this month\'s bills';
+        }
         if (el('kpiTotalBags')) el('kpiTotalBags').textContent = `${totalBags.toLocaleString('en-PK')} Bags`;
-        if (el('kpiTotalReceipts')) el('kpiTotalReceipts').textContent = `${salesRecords.length} Receipt${salesRecords.length === 1 ? '' : 's'} Issued`;
+        if (el('kpiTotalReceipts')) el('kpiTotalReceipts').textContent = `${monthSales.length} bill${monthSales.length === 1 ? '' : 's'} this month`;
         if (el('desktopNextReceiptLabel')) el('desktopNextReceiptLabel').textContent = `Next Receipt: #${nextId}`;
         if (el('posNextReceiptBadge')) el('posNextReceiptBadge').textContent = `#${nextId}`;
       }
@@ -2881,8 +2998,10 @@
       function renderSalesTable() {
         const query = (el('salesSearchInput')?.value || '').trim().toLowerCase();
         const statusFilter = el('salesStatusFilter')?.value || 'ALL';
+        const monthKey = activeReportMonth();
+        const monthSales = salesForReportMonth(monthKey);
 
-        const filtered = salesRecords.filter((s) => {
+        const filtered = monthSales.filter((s) => {
           if (statusFilter !== 'ALL' && s.status !== statusFilter) return false;
           if (!query) return true;
           return [s.id, s.customerName, s.customerPhone, s.product, s.date]
@@ -2894,9 +3013,9 @@
         if (!mobileList || !desktopBody) return;
 
         if (filtered.length === 0) {
-          const emptyMsg = salesRecords.length === 0
-            ? 'No sales recorded yet for this Gmail. Create your first bill (#PCF-1001) in New Sale!'
-            : 'No matching sales receipts found.';
+          const emptyMsg = monthSales.length === 0
+            ? `No sales in ${monthLabel(monthKey)}. Older bills stay in Customer Khata and can be opened from another month.`
+            : 'No matching sales receipts found for this month.';
           const emptyHtml = `<div class="empty-state"><div class="empty-state-icon">🧾</div><p style="margin:0; font-weight:700; color:var(--slate-700);">${emptyMsg}</p></div>`;
           mobileList.innerHTML = emptyHtml;
           desktopBody.innerHTML = `<tr><td colspan="9">${emptyHtml}</td></tr>`;
@@ -3084,6 +3203,7 @@
         `).join('');
 
         return `
+          ${sale._draft ? `<div style="margin-bottom:0.65rem; padding:0.45rem 0.55rem; border:1px dashed #d97706; border-radius:0.45rem; background:#fffbeb; color:#92400e; font-size:0.72rem; font-weight:800; text-align:center;">PREVIEW ONLY — not saved. Invoice number is assigned when you tap Save Sale.</div>` : ''}
           <div style="text-align:center; border-bottom:2px solid #1e1b4b; padding-bottom:0.75rem; margin-bottom:0.75rem;">
             <div style="display:flex; justify-content:center; margin-bottom:0.4rem;">
               <img src="${BRAND_LOGO_URI}" alt="Purple Cow Feeds" style="width:68px; height:68px; border-radius:999px; object-fit:cover; border:2px solid #1e1b4b;" />
@@ -3099,7 +3219,7 @@
 
           <div style="display:flex; justify-content:space-between; gap:0.5rem; flex-wrap:wrap; font-size:0.82rem; margin-bottom:0.65rem;">
             <div>
-              <div><strong>Receipt:</strong> #${escapeHtml(sale.id)}</div>
+              <div><strong>Receipt:</strong> ${sale._draft ? 'Preview' : `#${escapeHtml(sale.id)}`}</div>
               <div><strong>Customer:</strong> ${escapeHtml(sale.customerName)}</div>
               ${sale.customerPhone ? `<div><strong>Phone:</strong> ${escapeHtml(sale.customerPhone)}</div>` : ''}
             </div>
@@ -3150,37 +3270,12 @@
         `;
       }
 
-      window.openReceiptModal = function (saleId) {
-        const sale = salesRecords.find((s) => s.id === saleId);
+      function openWhatsAppForSale(sale) {
         if (!sale) return;
-        if (el('recModalSub')) el('recModalSub').textContent = `#${sale.id} — ${sale.customerName}`;
-        const printArea = el('receiptPrintArea');
-        if (printArea) {
-          printArea.className = `receipt-paper${isThermalPreview ? ' thermal-preview' : ''}`;
-          printArea.innerHTML = renderReceiptMarkup(sale);
-        }
-        const waBtn = el('recWhatsAppBtn');
-        if (waBtn) waBtn.onclick = () => shareSaleWhatsApp(sale.id);
-        const emBtn = el('recEmailBtn');
-        if (emBtn) emBtn.onclick = () => sendSingleSaleEmailBackup(sale, false);
-        el('receiptModal')?.classList.remove('hidden');
-      };
-
-      window.closeReceiptModal = function () { el('receiptModal')?.classList.add('hidden'); };
-
-      safeOn('toggleThermalBtn', 'click', () => {
-        isThermalPreview = !isThermalPreview;
-        const btn = el('toggleThermalBtn');
-        if (btn) btn.textContent = isThermalPreview ? '📄 A4 View' : '🧾 80mm View';
-        el('receiptPrintArea')?.classList.toggle('thermal-preview', isThermalPreview);
-      });
-
-      window.shareSaleWhatsApp = function (saleId) {
-        const sale = salesRecords.find((s) => s.id === saleId);
-        if (!sale) return;
+        const receiptLabel = sale._draft ? 'Preview (not saved)' : `#${sale.id}`;
         const lines = [
           `*${appSettings.businessName || 'Purple Cow Feeds'}*`,
-          `Receipt: *#${sale.id}*`,
+          `Receipt: *${receiptLabel}*`,
           `Date: ${sale.date}`,
           `Customer: ${sale.customerName}`,
           `------------------------`,
@@ -3198,6 +3293,44 @@
           ? `https://wa.me/${waPhone}?text=${encodeURIComponent(lines)}`
           : `https://wa.me/?text=${encodeURIComponent(lines)}`;
         window.open(url, '_blank', 'noopener');
+      }
+
+      window.openReceiptModal = function (saleIdOrSale) {
+        const sale = (saleIdOrSale && typeof saleIdOrSale === 'object')
+          ? saleIdOrSale
+          : salesRecords.find((s) => s.id === saleIdOrSale);
+        if (!sale) return;
+        if (el('recModalTitle')) el('recModalTitle').textContent = sale._draft ? 'Receipt Preview' : 'Official Sale Receipt';
+        if (el('recModalSub')) {
+          el('recModalSub').textContent = sale._draft
+            ? `${sale.customerName} — preview only, next save will be #${getNextReceiptNumber()}`
+            : `#${sale.id} — ${sale.customerName}`;
+        }
+        const printArea = el('receiptPrintArea');
+        if (printArea) {
+          printArea.className = `receipt-paper${isThermalPreview ? ' thermal-preview' : ''}`;
+          printArea.innerHTML = renderReceiptMarkup(sale);
+        }
+        const waBtn = el('recWhatsAppBtn');
+        if (waBtn) waBtn.onclick = () => openWhatsAppForSale(sale);
+        const emBtn = el('recEmailBtn');
+        if (emBtn) emBtn.onclick = () => sendSingleSaleEmailBackup(sale, false);
+        el('receiptModal')?.classList.remove('hidden');
+      };
+
+      window.closeReceiptModal = function () { el('receiptModal')?.classList.add('hidden'); };
+
+      safeOn('toggleThermalBtn', 'click', () => {
+        isThermalPreview = !isThermalPreview;
+        const btn = el('toggleThermalBtn');
+        if (btn) btn.textContent = isThermalPreview ? '📄 A4 View' : '🧾 80mm View';
+        el('receiptPrintArea')?.classList.toggle('thermal-preview', isThermalPreview);
+      });
+
+      window.shareSaleWhatsApp = function (saleId) {
+        const sale = salesRecords.find((s) => s.id === saleId);
+        if (!sale) return;
+        openWhatsAppForSale(sale);
       };
 
       // ==========================================
@@ -3765,17 +3898,18 @@
 
       safeOn('resetPosBtn', 'click', resetPOSForm);
 
-      safeOn('saleForm', 'submit', async (e) => {
-        e.preventDefault();
+      function buildSaleFromForm(asDraft) {
         const customerName = (el('customerName')?.value || '').trim();
-        if (!customerName) { showToast('Please enter a customer name.', 'warning'); return; }
+        if (!customerName) return { error: 'Please enter a customer name.' };
 
         const resolvedItems = currentLineItems.map((it) => {
           const name = it.product === '__CUSTOM__' ? (it.customName || 'Custom Feed').trim() : it.product;
           const qty = Math.max(1, Number(it.qty) || 1);
           const rate = Math.max(0, Number(it.rate) || 0);
           return { product: name, qty, rate, total: qty * rate };
-        });
+        }).filter((it) => it.product);
+
+        if (resolvedItems.length === 0) return { error: 'Add at least one feed item before continuing.' };
 
         const totalBags = resolvedItems.reduce((s, it) => s + it.qty, 0);
         const subtotal = resolvedItems.reduce((s, it) => s + it.total, 0);
@@ -3789,35 +3923,57 @@
         if (balanceAmount === totalAmount && totalAmount > 0) status = 'UDHAAR';
         else if (balanceAmount > 0) status = 'PARTIAL';
 
-        const receiptId = getNextReceiptNumber();
         const saleDate = el('saleDate')?.value || todayISO();
-        const newSale = {
-          id: receiptId,
-          date: saleDate,
-          customerName,
-          customerPhone: (el('customerPhone')?.value || '').trim(),
-          items: resolvedItems,
-          product: resolvedItems.map((it) => `${it.product} ×${it.qty}`).join(', '),
-          qty: totalBags,
-          subtotal,
-          discount,
-          extraCharge,
-          totalAmount,
-          paidAmount,
-          balanceAmount,
-          status,
-          notes: (el('saleNotes')?.value || '').trim(),
-          paymentHistory: paidAmount > 0 ? [{ date: saleDate, amount: paidAmount, note: 'Initial Sale' }] : [],
-          updatedAt: new Date().toISOString()
+        return {
+          sale: {
+            id: asDraft ? 'PREVIEW' : getNextReceiptNumber(),
+            _draft: !!asDraft,
+            date: saleDate,
+            customerName,
+            customerPhone: (el('customerPhone')?.value || '').trim(),
+            items: resolvedItems,
+            product: resolvedItems.map((it) => `${it.product} ×${it.qty}`).join(', '),
+            qty: totalBags,
+            subtotal,
+            discount,
+            extraCharge,
+            totalAmount,
+            paidAmount,
+            balanceAmount,
+            status,
+            notes: (el('saleNotes')?.value || '').trim(),
+            paymentHistory: paidAmount > 0 ? [{ date: saleDate, amount: paidAmount, note: 'Initial Sale' }] : [],
+            updatedAt: new Date().toISOString()
+          }
         };
+      }
 
+      safeOn('printCurrentReceiptBtn', 'click', () => {
+        const built = buildSaleFromForm(true);
+        if (built.error) { showToast(built.error, 'warning'); return; }
+        openReceiptModal(built.sale);
+      });
+
+      safeOn('saleForm', 'submit', async (e) => {
+        e.preventDefault();
+        const built = buildSaleFromForm(false);
+        if (built.error) { showToast(built.error, 'warning'); return; }
+
+        const newSale = { ...built.sale };
+        delete newSale._draft;
         await persistSaleRecord(newSale);
         resetPOSForm();
-        openReceiptModal(newSale.id);
-        showToast(`Sale #${newSale.id} saved (${status})!`, 'success');
+        showToast(`Sale #${newSale.id} saved (${newSale.status})!`, 'success');
 
         if (appSettings.autoExcelDownload) exportAllToExcel();
         if (appSettings.autoEmailBackup) sendSingleSaleEmailBackup(newSale, false);
+      });
+
+      safeOn('reportMonthSelect', 'change', (e) => {
+        selectedReportMonth = e.target.value || currentMonthKey();
+        reportMonthFollowsToday = selectedReportMonth === currentMonthKey();
+        renderKPIs();
+        renderSalesTable();
       });
 
       // Delegated events for Sales & Customers
