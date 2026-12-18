@@ -1133,9 +1133,9 @@
         </div>
 
         <div class="header-actions">
-          <span class="status-pill" id="syncStatusPill" title="Storage status">
+          <span class="status-pill" id="syncStatusPill" title="Cloud sync status">
             <span class="status-dot" id="syncStatusDot"></span>
-            <span id="syncStatusLabel">Offline Ready</span>
+            <span id="syncStatusLabel">Offline</span>
           </span>
 
           <!-- Active Gmail Profile & Switcher -->
@@ -1550,7 +1550,7 @@
               </div>
 
               <p style="margin:0; font-size:0.78rem; color:var(--slate-500); font-weight:600;">
-                All sales &amp; customer records are saved safely on this device under your logged-in Gmail account.
+                All sales &amp; customer records sync in real-time across all your devices via Firebase Cloud Firestore under your logged-in Gmail account.
               </p>
             </div>
           </div>
@@ -1818,7 +1818,25 @@
 
   <div id="toastContainer" class="toast-container no-print" aria-live="polite"></div>
 
-  <script>
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+    import {
+      initializeFirestore,
+      getFirestore,
+      persistentLocalCache,
+      persistentMultipleTabManager,
+      persistentSingleTabManager,
+      doc,
+      collection,
+      getDoc,
+      setDoc,
+      deleteDoc,
+      getDocs,
+      onSnapshot,
+      writeBatch
+    } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+    import { getAnalytics, isSupported as isAnalyticsSupported } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-analytics.js';
+
     (function () {
       'use strict';
 
@@ -1828,26 +1846,94 @@
       const BRAND_LOGO_URI = 'data:image/jpeg;base64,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';
 
       // ==========================================
-      // DEVELOPER-ONLY OPTIONAL CLOUD CONFIG
+      // FIREBASE CLOUD FIRESTORE & EMAILJS CONFIG
       // ==========================================
-      const FIREBASE_CONFIG = null; // e.g. { apiKey: '', authDomain: '', projectId: '', appId: '' }
+      const firebaseConfig = {
+        apiKey: "AIzaSyDNUJ7_7e1apLERPfcrpNenjq2a992wRGg",
+        authDomain: "purple-cow-feeds-644e1.firebaseapp.com",
+        projectId: "purple-cow-feeds-644e1",
+        storageBucket: "purple-cow-feeds-644e1.firebasestorage.app",
+        messagingSenderId: "1082451026176",
+        appId: "1:1082451026176:web:1db58b67cd5c52925b13e5",
+        measurementId: "G-JDTKFDQKHN"
+      };
       const EMAILJS_CONFIG = null;  // e.g. { serviceId: '', templateId: '', publicKey: '' }
 
+      // Initialize Firebase App, Firestore (with offline cache) & Analytics safely
+      let firebaseAppInstance = null;
+      let firestoreDb = null;
+      let firebaseAnalytics = null;
+      let activeUnsubscribers = [];
+      let pendingWriteCount = 0;
+      let snapshotHasPendingWrites = false;
+
+      function initFirebaseServices() {
+        if (firebaseAppInstance && firestoreDb) return firestoreDb;
+        firebaseAppInstance = initializeApp(firebaseConfig);
+        try {
+          firestoreDb = initializeFirestore(firebaseAppInstance, {
+            localCache: persistentLocalCache({
+              tabManager: persistentMultipleTabManager()
+            })
+          });
+        } catch {
+          try {
+            firestoreDb = initializeFirestore(firebaseAppInstance, {
+              localCache: persistentLocalCache({
+                tabManager: persistentSingleTabManager()
+              })
+            });
+          } catch {
+            firestoreDb = getFirestore(firebaseAppInstance);
+          }
+        }
+        // Safely initialize Analytics only when supported in the browser
+        isAnalyticsSupported()
+          .then((supported) => {
+            if (supported) {
+              try {
+                firebaseAnalytics = getAnalytics(firebaseAppInstance);
+              } catch {
+                // Ignore analytics errors on blocked/offline contexts
+              }
+            }
+          })
+          .catch(() => {});
+        return firestoreDb;
+      }
+
+      try {
+        initFirebaseServices();
+      } catch (err) {
+        console.error('Firebase initialization error:', err);
+      }
+
       // ==========================================
-      // GLOBAL & SCOPED STORAGE KEYS
+      // GLOBAL SESSION KEYS (UI SESSION ONLY)
       // ==========================================
       const GLOBAL_KEYS = {
         ACCOUNTS: 'pcf_gmail_accounts_v1',
         ACTIVE_SESSION: 'pcf_active_gmail_session_v1'
       };
 
-      function getScopedKeys(userEmail) {
-        const clean = normalizeEmail(userEmail);
+      function sanitizeEmailKey(userEmail) {
+        return normalizeEmail(userEmail).replace(/[^a-z0-9]/g, '_');
+      }
+
+      function sanitizeDocId(raw) {
+        const cleaned = String(raw || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '');
+        return cleaned || 'walk_in';
+      }
+
+      function getStoreRefs(userEmail) {
+        const storeId = sanitizeEmailKey(userEmail);
+        const db = initFirebaseServices();
+        const storeDoc = doc(db, 'stores', storeId);
         return {
-          SALES: `pcf_sales_${clean}`,
-          CUSTOMERS: `pcf_customers_${clean}`,
-          PRODUCTS: `pcf_products_${clean}`,
-          SETTINGS: `pcf_settings_${clean}`
+          storeId,
+          storeDoc,
+          salesCol: collection(db, 'stores', storeId, 'sales'),
+          customersCol: collection(db, 'stores', storeId, 'customers')
         };
       }
 
@@ -1891,8 +1977,6 @@
       let reportMonthFollowsToday = true;
       let confirmCallback = null;
       let deferredInstallPrompt = null;
-      let firebaseAppInstance = null;
-      let firestoreDb = null;
 
       // ==========================================
       // SAFE DOM & VALIDATION HELPERS
@@ -2291,7 +2375,7 @@
         list.innerHTML = emails.map((email) => {
           const acc = all[email];
           const initial = (email[0] || 'G').toUpperCase();
-          const modeLabel = acc.authMode === 'firebase' ? 'Google Auth' : 'Offline Gmail';
+          const modeLabel = 'Cloud Synced';
           return `
             <div style="display:flex; gap:0.45rem; align-items:center;">
               <button type="button" class="saved-account-chip" data-pick-gmail="${escapeHtml(email)}">
@@ -2311,52 +2395,59 @@
       }
 
       // ==========================================
-      // OPTIONAL SILENT FIREBASE CLOUD SYNC
+      // REAL-TIME FIRESTORE SYNC & ISOLATION ENGINE
       // ==========================================
-      function getFirebaseConfig() {
-        return FIREBASE_CONFIG && FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.authDomain && FIREBASE_CONFIG.projectId
-          ? FIREBASE_CONFIG
-          : null;
-      }
-
-      function loadScriptOnce(src) {
-        return new Promise((resolve, reject) => {
-          if (document.querySelector(`script[src="${src}"]`)) {
-            resolve();
-            return;
-          }
-          const s = document.createElement('script');
-          s.src = src;
-          s.async = true;
-          s.onload = resolve;
-          s.onerror = () => reject(new Error(`Failed to load ${src}`));
-          document.head.appendChild(s);
+      function detachFirestoreListeners() {
+        activeUnsubscribers.forEach((unsub) => {
+          try { unsub(); } catch { /* ignore */ }
         });
+        activeUnsubscribers = [];
+        snapshotHasPendingWrites = false;
       }
 
-      async function ensureFirebaseInitialized() {
-        const cfg = getFirebaseConfig();
-        if (!cfg) return null;
-        if (!navigator.onLine) throw new Error('Offline: cannot connect to Google/Firebase right now.');
+      function updateSyncIndicator(customState) {
+        const dot = el('syncStatusDot');
+        const label = el('syncStatusLabel');
+        if (!dot || !label) return;
 
-        if (!window.firebase) {
-          await loadScriptOnce('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js');
-          await loadScriptOnce('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js');
-          await loadScriptOnce('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js');
+        if (!navigator.onLine || customState === 'offline') {
+          dot.style.background = '#f59e0b';
+          label.textContent = 'Offline';
+          return;
         }
-
-        if (!window.firebase.apps.length) {
-          firebaseAppInstance = window.firebase.initializeApp(cfg);
-        } else {
-          firebaseAppInstance = window.firebase.app();
+        if (customState === 'syncing' || pendingWriteCount > 0 || snapshotHasPendingWrites) {
+          dot.style.background = '#f59e0b';
+          label.textContent = 'Syncing...';
+          return;
         }
-        firestoreDb = window.firebase.firestore();
-        return window.firebase;
+        if (customState === 'error') {
+          dot.style.background = '#ef4444';
+          label.textContent = 'Sync Error';
+          return;
+        }
+        dot.style.background = '#10b981';
+        label.textContent = 'Synced';
       }
 
-      // ==========================================
-      // SCOPED DATA ISOLATION ENGINE (PER GMAIL)
-      // ==========================================
+      function trackWrite(promise) {
+        pendingWriteCount += 1;
+        updateSyncIndicator('syncing');
+        return Promise.resolve(promise)
+          .catch((err) => {
+            console.error('Firestore write error:', err);
+            if (!navigator.onLine) {
+              updateSyncIndicator('offline');
+            } else {
+              updateSyncIndicator('error');
+              showToast('Sync warning: check your internet or Firestore rules.', 'warning');
+            }
+          })
+          .finally(() => {
+            pendingWriteCount = Math.max(0, pendingWriteCount - 1);
+            updateSyncIndicator();
+          });
+      }
+
       function resetInMemoryLedger(userEmail) {
         salesRecords = [];
         customerRecords = [];
@@ -2370,39 +2461,6 @@
         if (el('customerSearchInput')) el('customerSearchInput').value = '';
         if (el('existingCustomerSelect')) el('existingCustomerSelect').value = '';
         el('customerPrevBalanceAlert')?.classList.add('hidden');
-      }
-
-      function loadScopedLocalState(userEmail) {
-        const keys = getScopedKeys(userEmail);
-        resetInMemoryLedger(userEmail);
-        try {
-          const rawSales = localStorage.getItem(keys.SALES);
-          const rawCust = localStorage.getItem(keys.CUSTOMERS);
-          const rawCat = localStorage.getItem(keys.PRODUCTS);
-          const rawSet = localStorage.getItem(keys.SETTINGS);
-
-          if (rawSales) {
-            const p = JSON.parse(rawSales);
-            if (Array.isArray(p)) salesRecords = p;
-          }
-          if (rawCust) {
-            const c = JSON.parse(rawCust);
-            if (Array.isArray(c)) customerRecords = c;
-          }
-          if (rawCat) {
-            const cat = JSON.parse(rawCat);
-            if (Array.isArray(cat) && cat.length > 0) productCatalog = cat;
-          }
-          if (rawSet) {
-            const st = JSON.parse(rawSet);
-            if (st && typeof st === 'object') {
-              appSettings = { ...createDefaultSettings(userEmail), ...st };
-              if (!appSettings.backupEmail) appSettings.backupEmail = normalizeEmail(userEmail);
-            }
-          }
-        } catch {
-          resetInMemoryLedger(userEmail);
-        }
       }
 
       function syncCustomerDirectoryFromSales() {
@@ -2421,163 +2479,213 @@
         customerRecords = Array.from(map.values());
       }
 
-      function saveScopedLocalState() {
-        if (!currentUser || !currentUser.email) return;
-        const keys = getScopedKeys(currentUser.email);
-        syncCustomerDirectoryFromSales();
-        try {
-          localStorage.setItem(keys.SALES, JSON.stringify(salesRecords));
-          localStorage.setItem(keys.CUSTOMERS, JSON.stringify(customerRecords));
-          localStorage.setItem(keys.PRODUCTS, JSON.stringify(productCatalog));
-          localStorage.setItem(keys.SETTINGS, JSON.stringify(appSettings));
-        } catch {
-          showToast('Storage quota warning: please export a backup.', 'warning');
-        }
+      function sortSalesRecordsDesc(list) {
+        return list.sort((a, b) => {
+          const dateDiff = String(b.date || '').localeCompare(String(a.date || ''));
+          if (dateDiff !== 0) return dateDiff;
+          const mA = String(a.id || '').match(/(\d+)$/);
+          const mB = String(b.id || '').match(/(\d+)$/);
+          const nA = mA ? parseInt(mA[1], 10) : 0;
+          const nB = mB ? parseInt(mB[1], 10) : 0;
+          if (nB !== nA) return nB - nA;
+          return String(b.updatedAt || '').localeCompare(String(a.updatedAt || ''));
+        });
       }
 
-      function updateSyncIndicator(customState) {
-        const dot = el('syncStatusDot');
-        const label = el('syncStatusLabel');
-        if (!dot || !label) return;
+      function attachFirestoreListeners(userEmail) {
+        detachFirestoreListeners();
+        const { storeDoc, salesCol, customersCol } = getStoreRefs(userEmail);
+        let storePending = false;
+        let salesPending = false;
+        let customersPending = false;
 
-        if (customState === 'syncing') {
-          dot.style.background = '#f59e0b';
-          label.textContent = 'Syncing...';
-          return;
-        }
-        if (customState === 'synced') {
-          dot.style.background = '#10b981';
-          label.textContent = 'Cloud Synced';
-          return;
-        }
-        if (!navigator.onLine) {
-          dot.style.background = '#f59e0b';
-          label.textContent = 'Offline Mode';
-          return;
-        }
-        dot.style.background = '#10b981';
-        label.textContent = (firestoreDb || appSettings.cloudSyncUrl) ? 'Gmail + Cloud' : 'Gmail Isolated';
-      }
-
-      async function syncScopedFirestore(pullFirst = false) {
-        if (!currentUser || !currentUser.email || !navigator.onLine) return false;
-        const cfg = getFirebaseConfig();
-        if (!cfg) return false;
-        try {
-          await ensureFirebaseInitialized();
-          if (!firestoreDb) return false;
-          const userDocRef = firestoreDb.collection('pcf_users').doc(currentUser.email);
-          updateSyncIndicator('syncing');
-
-          if (pullFirst) {
-            const snap = await userDocRef.get();
-            if (snap.exists) {
-              const data = snap.data() || {};
-              if (Array.isArray(data.salesRecords) && (salesRecords.length === 0 || data.salesRecords.length >= salesRecords.length)) {
-                salesRecords = data.salesRecords;
-              }
-              if (Array.isArray(data.customerRecords) && data.customerRecords.length > 0) {
-                customerRecords = data.customerRecords;
-              }
-              if (Array.isArray(data.productCatalog) && data.productCatalog.length > 0) {
-                productCatalog = data.productCatalog;
-              }
-              if (data.appSettings && typeof data.appSettings === 'object') {
-                appSettings = { ...createDefaultSettings(currentUser.email), ...data.appSettings };
-              }
-              saveScopedLocalState();
-              refreshAllUI();
-            }
-          }
-
-          await userDocRef.set({
-            email: currentUser.email,
-            updatedAt: new Date().toISOString(),
-            salesRecords,
-            customerRecords,
-            productCatalog,
-            appSettings
-          }, { merge: true });
-
-          updateSyncIndicator('synced');
-          return true;
-        } catch {
+        const recomputePending = () => {
+          snapshotHasPendingWrites = storePending || salesPending || customersPending;
           updateSyncIndicator();
-          return false;
-        }
-      }
+        };
 
-      async function pushToCloud(silent = true) {
-        if (!currentUser || !currentUser.email || !navigator.onLine) return false;
-        let ok = false;
+        updateSyncIndicator(navigator.onLine ? 'syncing' : 'offline');
 
-        if (getFirebaseConfig()) {
-          ok = await syncScopedFirestore(false);
-        }
-
-        const url = (appSettings.cloudSyncUrl || '').trim();
-        if (url) {
-          try {
-            updateSyncIndicator('syncing');
-            const safeEmailKey = currentUser.email.replace(/[^a-z0-9]/g, '_');
-            const targetUrl = url.includes('firebaseio.com') && !url.endsWith('.json')
-              ? `${url.replace(/\/$/, '')}/${safeEmailKey}.json`
-              : url;
-            const res = await fetch(targetUrl, {
-              method: targetUrl.includes('firebaseio.com') ? 'PUT' : 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                userEmail: currentUser.email,
-                updatedAt: new Date().toISOString(),
-                salesRecords,
-                customerRecords,
-                productCatalog,
-                appSettings
-              })
-            });
-            if (res.ok) {
-              ok = true;
-              updateSyncIndicator('synced');
+        // 1. Store metadata, catalog & settings listener
+        const unsubStore = onSnapshot(storeDoc, { includeMetadataChanges: true }, (snap) => {
+          storePending = !!snap.metadata.hasPendingWrites;
+          if (snap.exists()) {
+            const data = snap.data() || {};
+            if (Array.isArray(data.productCatalog) && data.productCatalog.length > 0) {
+              productCatalog = data.productCatalog;
             }
-          } catch {
-            // Local data stays intact
+            if (data.appSettings && typeof data.appSettings === 'object') {
+              appSettings = { ...createDefaultSettings(userEmail), ...data.appSettings };
+              if (!appSettings.backupEmail) appSettings.backupEmail = normalizeEmail(userEmail);
+            }
+            if (data.pinHash) {
+              const all = getSavedAccounts();
+              const existing = all[normalizeEmail(userEmail)] || {
+                email: normalizeEmail(userEmail),
+                displayName: normalizeEmail(userEmail).split('@')[0],
+                photoURL: '',
+                authMode: 'firestore',
+                createdAt: data.createdAt || new Date().toISOString()
+              };
+              existing.pinHash = data.pinHash;
+              existing.authMode = 'firestore';
+              existing.lastLogin = new Date().toISOString();
+              saveAccountRecord(existing);
+            }
+            populateSettingsForm();
+            renderProductCatalogSettings();
+            renderLineItems();
+            updateBrandHeaders();
+            updateHeaderUserUI();
           }
-        }
+          recomputePending();
+        }, (err) => {
+          console.error('Store listener error:', err);
+          updateSyncIndicator(navigator.onLine ? 'error' : 'offline');
+        });
 
-        if (!silent) {
-          showToast(ok ? `Synced data for ${currentUser.email}!` : 'Cloud not configured or offline (local Gmail data saved).', ok ? 'success' : 'info');
-        }
-        return ok;
+        // 2. Real-time sales & payments listener
+        const unsubSales = onSnapshot(salesCol, { includeMetadataChanges: true }, (querySnap) => {
+          salesPending = !!querySnap.metadata.hasPendingWrites;
+          const nextSales = [];
+          querySnap.forEach((docSnap) => {
+            const data = docSnap.data();
+            if (data && typeof data === 'object') {
+              nextSales.push({ ...data, id: data.id || docSnap.id });
+            }
+          });
+          salesRecords = sortSalesRecordsDesc(nextSales);
+          syncCustomerDirectoryFromSales();
+          refreshAllUI();
+          recomputePending();
+        }, (err) => {
+          console.error('Sales listener error:', err);
+          updateSyncIndicator(navigator.onLine ? 'error' : 'offline');
+        });
+
+        // 3. Real-time customers listener
+        const unsubCustomers = onSnapshot(customersCol, { includeMetadataChanges: true }, (querySnap) => {
+          customersPending = !!querySnap.metadata.hasPendingWrites;
+          const nextCustomers = [];
+          querySnap.forEach((docSnap) => {
+            const data = docSnap.data();
+            if (data && data.name) {
+              nextCustomers.push({ ...data });
+            }
+          });
+          customerRecords = nextCustomers;
+          syncCustomerDirectoryFromSales();
+          renderExistingCustomerSelect();
+          renderCustomersTable();
+          recomputePending();
+        }, (err) => {
+          console.error('Customers listener error:', err);
+          updateSyncIndicator(navigator.onLine ? 'error' : 'offline');
+        });
+
+        activeUnsubscribers = [unsubStore, unsubSales, unsubCustomers];
       }
 
       async function saveSettingsToCloud() {
-        saveScopedLocalState();
         populateSettingsForm();
         renderProductCatalogSettings();
         renderLineItems();
         updateBrandHeaders();
-        if (appSettings.cloudAutoSync) {
-          await pushToCloud(true);
-        }
+        if (!currentUser || !currentUser.email) return;
+        const { storeDoc } = getStoreRefs(currentUser.email);
+        await trackWrite(setDoc(storeDoc, {
+          email: currentUser.email,
+          productCatalog,
+          appSettings,
+          updatedAt: new Date().toISOString()
+        }, { merge: true }));
       }
 
       async function persistSaleRecord(sale) {
-        const idx = salesRecords.findIndex((s) => s.id === sale.id);
-        if (idx >= 0) salesRecords[idx] = sale;
-        else salesRecords.unshift(sale);
-        saveScopedLocalState();
+        const cleanSale = { ...sale };
+        delete cleanSale._draft;
+        const idx = salesRecords.findIndex((s) => s.id === cleanSale.id);
+        if (idx >= 0) salesRecords[idx] = cleanSale;
+        else salesRecords.unshift(cleanSale);
+        sortSalesRecordsDesc(salesRecords);
+        syncCustomerDirectoryFromSales();
         refreshAllUI();
-        if (appSettings.cloudAutoSync) {
-          await pushToCloud(true);
-        }
+
+        if (!currentUser || !currentUser.email) return;
+        const { storeId } = getStoreRefs(currentUser.email);
+        const db = initFirebaseServices();
+        const batch = writeBatch(db);
+        const saleRef = doc(db, 'stores', storeId, 'sales', String(cleanSale.id));
+        batch.set(saleRef, {
+          ...cleanSale,
+          updatedAt: cleanSale.updatedAt || new Date().toISOString()
+        }, { merge: true });
+
+        const custName = (cleanSale.customerName || 'Walk-in').trim();
+        const custId = sanitizeDocId(custName);
+        const custRef = doc(db, 'stores', storeId, 'customers', custId);
+        const custPayload = {
+          name: custName,
+          updatedAt: new Date().toISOString()
+        };
+        if (cleanSale.customerPhone) custPayload.phone = cleanSale.customerPhone;
+        batch.set(custRef, custPayload, { merge: true });
+
+        await trackWrite(batch.commit());
       }
 
       async function deleteSaleRecord(saleId) {
         salesRecords = salesRecords.filter((s) => s.id !== saleId);
-        saveScopedLocalState();
         refreshAllUI();
-        if (appSettings.cloudAutoSync) {
-          await pushToCloud(true);
+
+        if (!currentUser || !currentUser.email) return;
+        const { storeId } = getStoreRefs(currentUser.email);
+        const db = initFirebaseServices();
+        await trackWrite(deleteDoc(doc(db, 'stores', storeId, 'sales', String(saleId))));
+      }
+
+      async function importAllDataToFirestore() {
+        if (!currentUser || !currentUser.email) return;
+        const { storeId, storeDoc } = getStoreRefs(currentUser.email);
+        const db = initFirebaseServices();
+
+        await trackWrite(setDoc(storeDoc, {
+          email: currentUser.email,
+          productCatalog,
+          appSettings,
+          updatedAt: new Date().toISOString()
+        }, { merge: true }));
+
+        syncCustomerDirectoryFromSales();
+        const ops = [];
+        salesRecords.forEach((s) => {
+          if (!s || !s.id) return;
+          ops.push({ ref: doc(db, 'stores', storeId, 'sales', String(s.id)), data: s });
+        });
+        customerRecords.forEach((c) => {
+          if (!c || !c.name) return;
+          ops.push({ ref: doc(db, 'stores', storeId, 'customers', sanitizeDocId(c.name)), data: c });
+        });
+
+        for (let i = 0; i < ops.length; i += 400) {
+          const chunk = ops.slice(i, i + 400);
+          const batch = writeBatch(db);
+          chunk.forEach(({ ref, data }) => batch.set(ref, data, { merge: true }));
+          await trackWrite(batch.commit());
+        }
+      }
+
+      async function clearFirestoreLedger(userEmail) {
+        const { salesCol, customersCol } = getStoreRefs(userEmail);
+        const db = initFirebaseServices();
+        const [salesSnap, custSnap] = await Promise.all([getDocs(salesCol), getDocs(customersCol)]);
+        const refs = [];
+        salesSnap.forEach((d) => refs.push(d.ref));
+        custSnap.forEach((d) => refs.push(d.ref));
+        for (let i = 0; i < refs.length; i += 400) {
+          const batch = writeBatch(db);
+          refs.slice(i, i + 400).forEach((r) => batch.delete(r));
+          await trackWrite(batch.commit());
         }
       }
 
@@ -2590,7 +2698,7 @@
           email,
           displayName: sessionObj.displayName || email.split('@')[0],
           photoURL: sessionObj.photoURL || '',
-          authMode: sessionObj.authMode || 'offline'
+          authMode: 'firestore'
         };
 
         try {
@@ -2599,8 +2707,7 @@
           // Ignore
         }
 
-        loadScopedLocalState(email);
-        saveScopedLocalState(); // Ensures isolated keys exist with clean Rs. 0 & default backupEmail
+        resetInMemoryLedger(email);
         selectedReportMonth = currentMonthKey();
         reportMonthFollowsToday = true;
 
@@ -2616,11 +2723,8 @@
         if (el('saleDate')) el('saleDate').value = todayISO();
         refreshAllUI();
         switchTab('pos');
-        updateSyncIndicator();
 
-        if (currentUser.authMode === 'firebase' || appSettings.cloudAutoSync) {
-          await syncScopedFirestore(true);
-        }
+        attachFirestoreListeners(email);
       }
 
       function updateHeaderUserUI() {
@@ -2641,19 +2745,12 @@
 
         const infoBox = el('settingsAccountInfoBox');
         if (infoBox) {
-          const modeTxt = currentUser.authMode === 'firebase' ? 'Google Auth (Firebase)' : 'Offline Gmail Mode';
-          infoBox.innerHTML = `<strong>Signed in as:</strong> ${escapeHtml(email)}<br><span style="font-size:0.75rem; opacity:0.85;">Mode: ${modeTxt} &bull; Auto-Backup Email: ${escapeHtml(appSettings.backupEmail || email)}</span>`;
+          infoBox.innerHTML = `<strong>Signed in as:</strong> ${escapeHtml(email)}<br><span style="font-size:0.75rem; opacity:0.85;">Mode: Firebase Cloud Firestore Sync &bull; Backup Email: ${escapeHtml(appSettings.backupEmail || email)}</span>`;
         }
       }
 
       async function logoutAndSwitchGmail(prefillEmail = '') {
-        try {
-          if (window.firebase && window.firebase.apps && window.firebase.apps.length) {
-            await window.firebase.auth().signOut();
-          }
-        } catch {
-          // Ignore signOut errors offline
-        }
+        detachFirestoreListeners();
         try {
           localStorage.removeItem(GLOBAL_KEYS.ACTIVE_SESSION);
         } catch {
@@ -2679,7 +2776,7 @@
         if (!currentUser) return;
         const currEl = el('switcherCurrentAccount');
         if (currEl) {
-          const modeLabel = currentUser.authMode === 'firebase' ? 'Google / Firebase Auth' : 'Offline Gmail Mode';
+          const modeLabel = 'Firebase Cloud Firestore';
           currEl.innerHTML = `
             <div style="font-weight:800; font-size:0.9rem;">Active: ${escapeHtml(currentUser.email)}</div>
             <div style="font-size:0.75rem; margin-top:0.2rem;">${modeLabel} &bull; ${salesRecords.length} Bills in this ledger</div>
@@ -3812,29 +3909,90 @@
         const accounts = getSavedAccounts();
         const existing = accounts[email];
         const pinHash = hashPin(email, pin);
+        const submitBtn = e.target.querySelector('button[type="submit"]');
+        const originalBtnText = submitBtn ? submitBtn.textContent : '';
 
-        if (existing && existing.pinHash && existing.pinHash !== pinHash) {
-          if (errEl) {
-            errEl.textContent = `Incorrect PIN / Password for ${email}.`;
-            errEl.classList.remove('hidden');
-          }
-          return;
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.textContent = 'Connecting...';
         }
 
-        errEl?.classList.add('hidden');
-        const isNew = !existing;
-        saveAccountRecord({
-          email,
-          displayName: existing?.displayName || email.split('@')[0],
-          photoURL: existing?.photoURL || '',
-          authMode: 'offline',
-          pinHash,
-          createdAt: existing?.createdAt || new Date().toISOString(),
-          lastLogin: new Date().toISOString()
-        });
+        try {
+          const { storeDoc } = getStoreRefs(email);
+          let isNew = !existing;
+          let cloudExists = false;
 
-        await startGmailSession({ email, authMode: 'offline' });
-        showToast(isNew ? `New isolated ledger created for ${email} (#PCF-1001)!` : `Welcome back, ${email}!`, 'success');
+          if (navigator.onLine) {
+            try {
+              const snap = await getDoc(storeDoc);
+              if (snap.exists()) {
+                cloudExists = true;
+                isNew = false;
+                const data = snap.data() || {};
+                if (data.pinHash && data.pinHash !== pinHash) {
+                  if (errEl) {
+                    errEl.textContent = `Incorrect PIN / Password for ${email}.`;
+                    errEl.classList.remove('hidden');
+                  }
+                  return;
+                }
+                if (!data.pinHash) {
+                  await setDoc(storeDoc, { pinHash, updatedAt: new Date().toISOString() }, { merge: true });
+                }
+              }
+            } catch (cloudErr) {
+              console.warn('Firestore login lookup fallback:', cloudErr);
+              if (existing && existing.pinHash && existing.pinHash !== pinHash) {
+                if (errEl) {
+                  errEl.textContent = `Incorrect PIN / Password for ${email}.`;
+                  errEl.classList.remove('hidden');
+                }
+                return;
+              }
+            }
+          } else {
+            if (existing && existing.pinHash && existing.pinHash !== pinHash) {
+              if (errEl) {
+                errEl.textContent = `Incorrect PIN / Password for ${email}.`;
+                errEl.classList.remove('hidden');
+              }
+              return;
+            }
+          }
+
+          if (!cloudExists && !existing) {
+            await trackWrite(setDoc(storeDoc, {
+              email,
+              pinHash,
+              productCatalog: [...DEFAULT_CATALOG],
+              appSettings: createDefaultSettings(email),
+              createdAt: new Date().toISOString(),
+              updatedAt: new Date().toISOString(),
+              lastLogin: new Date().toISOString()
+            }, { merge: true }));
+          } else if (cloudExists) {
+            trackWrite(setDoc(storeDoc, { lastLogin: new Date().toISOString() }, { merge: true }));
+          }
+
+          errEl?.classList.add('hidden');
+          saveAccountRecord({
+            email,
+            displayName: existing?.displayName || email.split('@')[0],
+            photoURL: existing?.photoURL || '',
+            authMode: 'firestore',
+            pinHash,
+            createdAt: existing?.createdAt || new Date().toISOString(),
+            lastLogin: new Date().toISOString()
+          });
+
+          await startGmailSession({ email, authMode: 'firestore' });
+          showToast(isNew ? `New cloud store created for ${email} (#PCF-1001)!` : `Welcome back, ${email}! Live sync active.`, 'success');
+        } finally {
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = originalBtnText;
+          }
+        }
       });
 
       // ==========================================
@@ -4088,9 +4246,9 @@
           if (parsed.appSettings && typeof parsed.appSettings === 'object') {
             appSettings = { ...createDefaultSettings(currentUser?.email || ''), ...parsed.appSettings };
           }
-          await saveSettingsToCloud();
+          await importAllDataToFirestore();
           refreshAllUI();
-          showToast(`Restored ${salesRecords.length} receipts into ${currentUser?.email}!`, 'success');
+          showToast(`Restored ${salesRecords.length} receipts to cloud for ${currentUser?.email}!`, 'success');
         } catch {
           showToast('Invalid JSON backup file.', 'error');
         } finally {
@@ -4098,7 +4256,7 @@
         }
       });
 
-      safeOn('updatePinForm', 'submit', (e) => {
+      safeOn('updatePinForm', 'submit', async (e) => {
         e.preventDefault();
         if (!currentUser) return;
         const newPin = (el('settingNewPin')?.value || '').trim();
@@ -4106,13 +4264,20 @@
           showToast('PIN must be at least 4 characters.', 'warning');
           return;
         }
+        const newHash = hashPin(currentUser.email, newPin);
         const accounts = getSavedAccounts();
         const existing = accounts[currentUser.email] || { email: currentUser.email, createdAt: new Date().toISOString() };
-        existing.pinHash = hashPin(currentUser.email, newPin);
+        existing.pinHash = newHash;
+        existing.authMode = 'firestore';
         existing.lastLogin = new Date().toISOString();
         saveAccountRecord(existing);
+        const { storeDoc } = getStoreRefs(currentUser.email);
+        await trackWrite(setDoc(storeDoc, {
+          pinHash: newHash,
+          updatedAt: new Date().toISOString()
+        }, { merge: true }));
         if (el('settingNewPin')) el('settingNewPin').value = '';
-        showToast(`Offline PIN updated for ${currentUser.email}!`, 'success');
+        showToast(`PIN updated & synced for ${currentUser.email}!`, 'success');
       });
 
       safeOn('clearLedgerBtn', 'click', () => {
@@ -4121,12 +4286,12 @@
           `Clear ${currentUser.email} Ledger?`,
           `This deletes ALL sales & Khata records ONLY for ${currentUser.email} and resets to Rs. 0 and #PCF-1001. Other Gmail accounts are untouched.`,
           async () => {
+            const email = currentUser.email;
             salesRecords = [];
             customerRecords = [];
-            saveScopedLocalState();
             refreshAllUI();
-            if (appSettings.cloudAutoSync) await pushToCloud(true);
-            showToast(`Ledger cleared for ${currentUser.email}. Ready at #PCF-1001.`, 'info');
+            await clearFirestoreLedger(email);
+            showToast(`Ledger cleared for ${email}. Ready at #PCF-1001.`, 'info');
           }
         );
       });
