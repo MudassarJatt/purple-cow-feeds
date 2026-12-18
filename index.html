@@ -1080,36 +1080,26 @@
       <div class="login-body">
         <div id="loginError" class="alert-error hidden"></div>
 
-        <!-- Simple 2-Field Shopkeeper Login -->
-        <form id="gmailLoginForm" style="display:flex; flex-direction:column; gap:0.9rem;">
-          <div>
-            <label for="loginGmail" class="label-text">Your Gmail Address *</label>
-            <input id="loginGmail" type="email" inputmode="email" autocomplete="email"
-              placeholder="rehmanfeeds@gmail.com" required />
-          </div>
-
-          <div>
-            <label for="loginPin" class="label-text">4-Digit PIN / Password *</label>
-            <div style="display:flex; gap:0.5rem;">
-              <input id="loginPin" type="password" inputmode="numeric" autocomplete="current-password" minlength="4"
-                placeholder="1234 (First time sets PIN)" required style="flex:1;" />
-              <button type="button" id="togglePinBtn" class="btn-outline" style="min-width:72px; flex-shrink:0;">Show</button>
-            </div>
-          </div>
-
-          <button type="submit" class="btn-primary" style="width:100%; min-height:50px; font-size:0.98rem;">
-            Open My Business Khata
+        <!-- Google Sign-In (Drive-like Firebase Auth) -->
+        <div style="display:flex; flex-direction:column; gap:0.9rem;">
+          <button type="button" id="googleSignInBtn" style="width:100%; min-height:52px; display:flex; align-items:center; justify-content:center; gap:0.7rem; background:#ffffff; color:#1f2937; border:1.5px solid #cbd5e1; border-radius:0.9rem; font-size:0.98rem; font-weight:800; cursor:pointer; box-shadow:0 2px 6px rgba(15,23,42,0.08); transition:all 0.15s ease;">
+            <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
+              <path fill="#FFC107" d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"/>
+              <path fill="#FF3D00" d="M6.306 14.691l6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z"/>
+              <path fill="#4CAF50" d="M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238A11.91 11.91 0 0 1 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z"/>
+              <path fill="#1976D2" d="M43.611 20.083H42V20H24v8h11.303a12.04 12.04 0 0 1-4.087 5.571l.003-.002 6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z"/>
+            </svg>
+            <span id="googleSignInBtnLabel">Sign in with Google</span>
           </button>
-        </form>
+
+          <p id="authLoadingNote" class="hidden" style="margin:0; text-align:center; font-size:0.78rem; color:var(--indigo-700); font-weight:700;">
+            Checking your Google session...
+          </p>
+        </div>
 
         <p style="margin:0; text-align:center; font-size:0.74rem; color:var(--slate-500); font-weight:600;">
-          First time? Entering your Gmail &amp; PIN creates a separate Khata starting at Rs. 0 &amp; #PCF-1001.
+          Your sales, customer Khata &amp; receipts sync automatically across all devices—just like Google Drive. First sign-in starts cleanly at Rs. 0 &amp; #PCF-1001.
         </p>
-
-        <div id="savedAccountsSection" class="saved-accounts-wrap hidden">
-          <div class="label-text" style="margin-bottom:0.15rem;">Saved Accounts (Tap to Select)</div>
-          <div id="savedAccountsList" style="display:flex; flex-direction:column; gap:0.45rem;"></div>
-        </div>
       </div>
     </div>
   </section>
@@ -1154,9 +1144,9 @@
             <span class="header-btn-label">Excel</span>
           </button>
 
-          <button type="button" id="switchAccountHeaderBtn" class="header-icon-btn" title="Switch Gmail / Logout">
-            <span>⇄</span>
-            <span class="header-btn-label">Switch Gmail</span>
+          <button type="button" id="switchAccountHeaderBtn" class="header-icon-btn" title="Sign Out">
+            <span>⎋</span>
+            <span class="header-btn-label">Sign Out</span>
           </button>
         </div>
       </div>
@@ -1187,6 +1177,19 @@
 
     <!-- Main Content Area -->
     <main class="main-container">
+
+      <!-- One-Time Legacy Data Import Banner (shown only if legacy data found) -->
+      <section id="legacyImportBanner" class="card no-print hidden" aria-label="Import old data" style="border:1.5px solid var(--amber-500); background:#fffbeb;">
+        <div class="card-body" style="display:flex; align-items:center; justify-content:space-between; gap:0.85rem; flex-wrap:wrap;">
+          <div class="min-w-0">
+            <h2 class="card-title" style="font-size:0.98rem; color:#92400e;">Old Purple Cow Feeds Data Found</h2>
+            <p class="card-subtitle" id="legacyImportSummary" style="color:#78350f;">Previous sales, customers, or settings were detected.</p>
+          </div>
+          <button type="button" id="legacyImportBtn" class="btn-amber" style="min-height:44px; font-weight:800;">
+            Import Old Data to My Google Account
+          </button>
+        </div>
+      </section>
 
       <!-- Monthly report scope. Customer Khata stays all-time. -->
       <section class="card no-print" aria-label="Monthly report">
@@ -1601,27 +1604,26 @@
           <div class="card">
             <div class="card-header">
               <div>
-                <h2 class="card-title">Gmail Account &amp; Ledger Reset</h2>
-                <p class="card-subtitle">Manage PIN or reset this Gmail's ledger</p>
+                <h2 class="card-title">Google Account &amp; Ledger Reset</h2>
+                <p class="card-subtitle">Manage your Google Drive-style cloud session</p>
               </div>
             </div>
             <div class="card-body" style="display:flex; flex-direction:column; gap:1rem;">
               <div class="alert-indigo" id="settingsAccountInfoBox"></div>
 
-              <form id="updatePinForm" style="display:flex; flex-direction:column; gap:0.75rem;">
-                <div>
-                  <label for="settingNewPin" class="label-text">Update Offline Gmail PIN / Password</label>
-                  <input id="settingNewPin" type="password" minlength="4" placeholder="New PIN / Password (min 4 chars)" />
-                </div>
-                <button type="submit" class="btn-outline">Update Account PIN</button>
-              </form>
+              <div id="settingsLegacyImportWrap" class="hidden" style="padding:0.75rem; border:1px dashed var(--amber-500); border-radius:0.85rem; background:#fffbeb; display:flex; flex-direction:column; gap:0.5rem;">
+                <div style="font-size:0.8rem; font-weight:700; color:#92400e;" id="settingsLegacyImportText">Old data found ready to import.</div>
+                <button type="button" id="settingsLegacyImportBtn" class="btn-amber">
+                  Import Old Data to My Google Account
+                </button>
+              </div>
 
               <div style="border-top:1px solid var(--slate-200); padding-top:1rem; display:flex; flex-direction:column; gap:0.65rem;">
-                <button type="button" onclick="openAccountSwitcherModal()" class="btn-primary">
-                  ⇄ Switch Gmail / Logout
+                <button type="button" id="settingsSignOutBtn" class="btn-primary">
+                  ⎋ Sign Out of Google Account
                 </button>
                 <button type="button" id="clearLedgerBtn" class="btn-danger-soft">
-                  🗑 Clear Only This Gmail's Ledger (#PCF-1001)
+                  🗑 Clear Only This Account's Ledger (#PCF-1001)
                 </button>
               </div>
             </div>
@@ -1773,20 +1775,20 @@
         <div class="sheet-drag-handle"></div>
         <div class="modal-header-row">
           <div class="min-w-0">
-            <h3 id="accSwitchTitle" style="margin:0; font-size:1.05rem; font-weight:800;">Gmail Account Switcher</h3>
-            <p style="margin:0.1rem 0 0; font-size:0.75rem; color:#c7d2fe;">Each Gmail has isolated Sales &amp; Khata</p>
+            <h3 id="accSwitchTitle" style="margin:0; font-size:1.05rem; font-weight:800;">Google Account</h3>
+            <p style="margin:0.1rem 0 0; font-size:0.75rem; color:#c7d2fe;">Private cloud sync tied to your Google UID</p>
           </div>
-          <button type="button" onclick="closeAccountSwitcherModal()" class="modal-close-btn" aria-label="Close switcher">✕</button>
+          <button type="button" onclick="closeAccountSwitcherModal()" class="modal-close-btn" aria-label="Close account modal">✕</button>
         </div>
       </div>
 
       <div class="modal-body" style="display:flex; flex-direction:column; gap:1rem;">
         <div class="alert-indigo" id="switcherCurrentAccount"></div>
-        <div id="switcherOtherAccountsWrap" style="display:flex; flex-direction:column; gap:0.5rem;"></div>
+        <p style="margin:0; font-size:0.8rem; color:var(--slate-600);">Sign out to switch to a different Google account. Your records remain safely synced in the cloud.</p>
       </div>
 
       <div class="modal-footer" style="display:flex; gap:0.75rem;">
-        <button type="button" id="logoutSwitchBtn" class="btn-primary" style="flex:1;">⇄ Switch Gmail / Logout</button>
+        <button type="button" id="logoutSwitchBtn" class="btn-primary" style="flex:1;">⎋ Sign Out</button>
         <button type="button" onclick="closeAccountSwitcherModal()" class="btn-outline">Stay</button>
       </div>
     </div>
@@ -1820,6 +1822,15 @@
 
   <script type="module">
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signInWithRedirect,
+      getRedirectResult,
+      onAuthStateChanged,
+      signOut
+    } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
     import {
       initializeFirestore,
       getFirestore,
@@ -1859,32 +1870,39 @@
       };
       const EMAILJS_CONFIG = null;  // e.g. { serviceId: '', templateId: '', publicKey: '' }
 
-      // Initialize Firebase App, Firestore (with offline cache) & Analytics safely
+      // Initialize Firebase App, Auth, Firestore (with offline cache) & Analytics safely
       let firebaseAppInstance = null;
+      let firebaseAuth = null;
       let firestoreDb = null;
       let firebaseAnalytics = null;
       let activeUnsubscribers = [];
       let pendingWriteCount = 0;
       let snapshotHasPendingWrites = false;
+      let detectedLegacyPayload = null;
+      const googleProvider = new GoogleAuthProvider();
+      googleProvider.setCustomParameters({ prompt: 'select_account' });
 
       function initFirebaseServices() {
-        if (firebaseAppInstance && firestoreDb) return firestoreDb;
-        firebaseAppInstance = initializeApp(firebaseConfig);
-        try {
-          firestoreDb = initializeFirestore(firebaseAppInstance, {
-            localCache: persistentLocalCache({
-              tabManager: persistentMultipleTabManager()
-            })
-          });
-        } catch {
+        if (firebaseAppInstance && firestoreDb && firebaseAuth) return firestoreDb;
+        if (!firebaseAppInstance) firebaseAppInstance = initializeApp(firebaseConfig);
+        if (!firebaseAuth) firebaseAuth = getAuth(firebaseAppInstance);
+        if (!firestoreDb) {
           try {
             firestoreDb = initializeFirestore(firebaseAppInstance, {
               localCache: persistentLocalCache({
-                tabManager: persistentSingleTabManager()
+                tabManager: persistentMultipleTabManager()
               })
             });
           } catch {
-            firestoreDb = getFirestore(firebaseAppInstance);
+            try {
+              firestoreDb = initializeFirestore(firebaseAppInstance, {
+                localCache: persistentLocalCache({
+                  tabManager: persistentSingleTabManager()
+                })
+              });
+            } catch {
+              firestoreDb = getFirestore(firebaseAppInstance);
+            }
           }
         }
         // Safely initialize Analytics only when supported in the browser
@@ -1909,31 +1927,22 @@
       }
 
       // ==========================================
-      // GLOBAL SESSION KEYS (UI SESSION ONLY)
+      // UID-BASED FIRESTORE PATH HELPERS
       // ==========================================
-      const GLOBAL_KEYS = {
-        ACCOUNTS: 'pcf_gmail_accounts_v1',
-        ACTIVE_SESSION: 'pcf_active_gmail_session_v1'
-      };
-
-      function sanitizeEmailKey(userEmail) {
-        return normalizeEmail(userEmail).replace(/[^a-z0-9]/g, '_');
-      }
+      const LEGACY_STORE_ID = 'sidhuxmjutt_gmail_com';
 
       function sanitizeDocId(raw) {
         const cleaned = String(raw || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '');
         return cleaned || 'walk_in';
       }
 
-      function getStoreRefs(userEmail) {
-        const storeId = sanitizeEmailKey(userEmail);
+      function getUserRefs(uid) {
         const db = initFirebaseServices();
-        const storeDoc = doc(db, 'stores', storeId);
         return {
-          storeId,
-          storeDoc,
-          salesCol: collection(db, 'stores', storeId, 'sales'),
-          customersCol: collection(db, 'stores', storeId, 'customers')
+          uid,
+          settingsDoc: doc(db, 'users', uid, 'profile', 'settings'),
+          salesCol: collection(db, 'users', uid, 'sales'),
+          customersCol: collection(db, 'users', uid, 'customers')
         };
       }
 
@@ -1956,10 +1965,7 @@
           autoExcelDownload: false,
           ejsServiceId: '',
           ejsTemplateId: '',
-          ejsPublicKey: '',
-          cloudSyncUrl: '',
-          cloudAutoSync: false,
-          lastCloudSync: ''
+          ejsPublicKey: ''
         };
       }
 
@@ -2326,76 +2332,7 @@
       }
 
       // ==========================================
-      // GMAIL ACCOUNTS REGISTRY & SESSION ENGINE
-      // ==========================================
-      function getSavedAccounts() {
-        try {
-          const raw = localStorage.getItem(GLOBAL_KEYS.ACCOUNTS);
-          const parsed = raw ? JSON.parse(raw) : {};
-          return parsed && typeof parsed === 'object' ? parsed : {};
-        } catch {
-          return {};
-        }
-      }
-
-      function saveAccountRecord(account) {
-        try {
-          const all = getSavedAccounts();
-          all[normalizeEmail(account.email)] = account;
-          localStorage.setItem(GLOBAL_KEYS.ACCOUNTS, JSON.stringify(all));
-        } catch {
-          // Ignore storage errors
-        }
-      }
-
-      function removeSavedAccount(email) {
-        try {
-          const all = getSavedAccounts();
-          delete all[normalizeEmail(email)];
-          localStorage.setItem(GLOBAL_KEYS.ACCOUNTS, JSON.stringify(all));
-        } catch {
-          // Ignore
-        }
-      }
-
-      function renderSavedAccountsOnLogin() {
-        const all = getSavedAccounts();
-        const emails = Object.keys(all);
-        const section = el('savedAccountsSection');
-        const list = el('savedAccountsList');
-        if (!section || !list) return;
-
-        if (emails.length === 0) {
-          section.classList.add('hidden');
-          list.innerHTML = '';
-          return;
-        }
-
-        section.classList.remove('hidden');
-        list.innerHTML = emails.map((email) => {
-          const acc = all[email];
-          const initial = (email[0] || 'G').toUpperCase();
-          const modeLabel = 'Cloud Synced';
-          return `
-            <div style="display:flex; gap:0.45rem; align-items:center;">
-              <button type="button" class="saved-account-chip" data-pick-gmail="${escapeHtml(email)}">
-                <span style="display:flex; align-items:center; gap:0.55rem; min-width:0;">
-                  <span class="gmail-avatar" style="width:28px; height:28px; font-size:0.75rem;">${escapeHtml(initial)}</span>
-                  <span class="min-w-0" style="display:flex; flex-direction:column;">
-                    <span class="gmail-pill-email" style="font-weight:800; font-size:0.82rem; color:var(--slate-900);">${escapeHtml(email)}</span>
-                    <span style="font-size:0.68rem; color:var(--slate-500); font-weight:600;">${modeLabel}</span>
-                  </span>
-                </span>
-                <span style="font-size:0.74rem; font-weight:800; color:var(--indigo-700);">Select →</span>
-              </button>
-              <button type="button" class="btn-danger-soft" data-forget-gmail="${escapeHtml(email)}" title="Remove from quick list" style="min-width:44px; padding:0.4rem;">✕</button>
-            </div>
-          `;
-        }).join('');
-      }
-
-      // ==========================================
-      // REAL-TIME FIRESTORE SYNC & ISOLATION ENGINE
+      // REAL-TIME UID-BASED FIRESTORE SYNC ENGINE
       // ==========================================
       function detachFirestoreListeners() {
         activeUnsubscribers.forEach((unsub) => {
@@ -2455,6 +2392,8 @@
         appSettings = createDefaultSettings(userEmail);
         paidManuallyEdited = false;
         onlyBaakiCustomers = false;
+        detectedLegacyPayload = null;
+        hideLegacyImportUI();
         initDefaultLineItems();
         if (el('salesSearchInput')) el('salesSearchInput').value = '';
         if (el('salesStatusFilter')) el('salesStatusFilter').value = 'ALL';
@@ -2492,23 +2431,23 @@
         });
       }
 
-      function attachFirestoreListeners(userEmail) {
+      function attachFirestoreListeners(uid, userEmail) {
         detachFirestoreListeners();
-        const { storeDoc, salesCol, customersCol } = getStoreRefs(userEmail);
-        let storePending = false;
+        const { settingsDoc, salesCol, customersCol } = getUserRefs(uid);
+        let settingsPending = false;
         let salesPending = false;
         let customersPending = false;
 
         const recomputePending = () => {
-          snapshotHasPendingWrites = storePending || salesPending || customersPending;
+          snapshotHasPendingWrites = settingsPending || salesPending || customersPending;
           updateSyncIndicator();
         };
 
         updateSyncIndicator(navigator.onLine ? 'syncing' : 'offline');
 
-        // 1. Store metadata, catalog & settings listener
-        const unsubStore = onSnapshot(storeDoc, { includeMetadataChanges: true }, (snap) => {
-          storePending = !!snap.metadata.hasPendingWrites;
+        // 1. User profile, catalog & settings listener: users/{uid}/profile/settings
+        const unsubSettings = onSnapshot(settingsDoc, { includeMetadataChanges: true }, (snap) => {
+          settingsPending = !!snap.metadata.hasPendingWrites;
           if (snap.exists()) {
             const data = snap.data() || {};
             if (Array.isArray(data.productCatalog) && data.productCatalog.length > 0) {
@@ -2518,20 +2457,6 @@
               appSettings = { ...createDefaultSettings(userEmail), ...data.appSettings };
               if (!appSettings.backupEmail) appSettings.backupEmail = normalizeEmail(userEmail);
             }
-            if (data.pinHash) {
-              const all = getSavedAccounts();
-              const existing = all[normalizeEmail(userEmail)] || {
-                email: normalizeEmail(userEmail),
-                displayName: normalizeEmail(userEmail).split('@')[0],
-                photoURL: '',
-                authMode: 'firestore',
-                createdAt: data.createdAt || new Date().toISOString()
-              };
-              existing.pinHash = data.pinHash;
-              existing.authMode = 'firestore';
-              existing.lastLogin = new Date().toISOString();
-              saveAccountRecord(existing);
-            }
             populateSettingsForm();
             renderProductCatalogSettings();
             renderLineItems();
@@ -2540,11 +2465,11 @@
           }
           recomputePending();
         }, (err) => {
-          console.error('Store listener error:', err);
+          console.error('Settings listener error:', err);
           updateSyncIndicator(navigator.onLine ? 'error' : 'offline');
         });
 
-        // 2. Real-time sales & payments listener
+        // 2. Real-time sales & payments listener: users/{uid}/sales
         const unsubSales = onSnapshot(salesCol, { includeMetadataChanges: true }, (querySnap) => {
           salesPending = !!querySnap.metadata.hasPendingWrites;
           const nextSales = [];
@@ -2563,7 +2488,7 @@
           updateSyncIndicator(navigator.onLine ? 'error' : 'offline');
         });
 
-        // 3. Real-time customers listener
+        // 3. Real-time customers listener: users/{uid}/customers
         const unsubCustomers = onSnapshot(customersCol, { includeMetadataChanges: true }, (querySnap) => {
           customersPending = !!querySnap.metadata.hasPendingWrites;
           const nextCustomers = [];
@@ -2583,7 +2508,7 @@
           updateSyncIndicator(navigator.onLine ? 'error' : 'offline');
         });
 
-        activeUnsubscribers = [unsubStore, unsubSales, unsubCustomers];
+        activeUnsubscribers = [unsubSettings, unsubSales, unsubCustomers];
       }
 
       async function saveSettingsToCloud() {
@@ -2591,10 +2516,12 @@
         renderProductCatalogSettings();
         renderLineItems();
         updateBrandHeaders();
-        if (!currentUser || !currentUser.email) return;
-        const { storeDoc } = getStoreRefs(currentUser.email);
-        await trackWrite(setDoc(storeDoc, {
+        if (!currentUser || !currentUser.uid) return;
+        const { settingsDoc } = getUserRefs(currentUser.uid);
+        await trackWrite(setDoc(settingsDoc, {
           email: currentUser.email,
+          displayName: currentUser.displayName || '',
+          photoURL: currentUser.photoURL || '',
           productCatalog,
           appSettings,
           updatedAt: new Date().toISOString()
@@ -2611,11 +2538,11 @@
         syncCustomerDirectoryFromSales();
         refreshAllUI();
 
-        if (!currentUser || !currentUser.email) return;
-        const { storeId } = getStoreRefs(currentUser.email);
+        if (!currentUser || !currentUser.uid) return;
         const db = initFirebaseServices();
+        const uid = currentUser.uid;
         const batch = writeBatch(db);
-        const saleRef = doc(db, 'stores', storeId, 'sales', String(cleanSale.id));
+        const saleRef = doc(db, 'users', uid, 'sales', String(cleanSale.id));
         batch.set(saleRef, {
           ...cleanSale,
           updatedAt: cleanSale.updatedAt || new Date().toISOString()
@@ -2623,7 +2550,7 @@
 
         const custName = (cleanSale.customerName || 'Walk-in').trim();
         const custId = sanitizeDocId(custName);
-        const custRef = doc(db, 'stores', storeId, 'customers', custId);
+        const custRef = doc(db, 'users', uid, 'customers', custId);
         const custPayload = {
           name: custName,
           updatedAt: new Date().toISOString()
@@ -2638,33 +2565,49 @@
         salesRecords = salesRecords.filter((s) => s.id !== saleId);
         refreshAllUI();
 
-        if (!currentUser || !currentUser.email) return;
-        const { storeId } = getStoreRefs(currentUser.email);
+        if (!currentUser || !currentUser.uid) return;
         const db = initFirebaseServices();
-        await trackWrite(deleteDoc(doc(db, 'stores', storeId, 'sales', String(saleId))));
+        await trackWrite(deleteDoc(doc(db, 'users', currentUser.uid, 'sales', String(saleId))));
       }
 
-      async function importAllDataToFirestore() {
-        if (!currentUser || !currentUser.email) return;
-        const { storeId, storeDoc } = getStoreRefs(currentUser.email);
+      async function importAllDataToFirestore(targetSales = salesRecords, targetCustomers = customerRecords, targetCatalog = productCatalog, targetSettings = appSettings) {
+        if (!currentUser || !currentUser.uid) return;
+        const { uid, settingsDoc } = getUserRefs(currentUser.uid);
         const db = initFirebaseServices();
 
-        await trackWrite(setDoc(storeDoc, {
+        await trackWrite(setDoc(settingsDoc, {
           email: currentUser.email,
-          productCatalog,
-          appSettings,
+          displayName: currentUser.displayName || '',
+          photoURL: currentUser.photoURL || '',
+          productCatalog: Array.isArray(targetCatalog) && targetCatalog.length > 0 ? targetCatalog : [...DEFAULT_CATALOG],
+          appSettings: targetSettings && typeof targetSettings === 'object' ? { ...createDefaultSettings(currentUser.email), ...targetSettings } : createDefaultSettings(currentUser.email),
           updatedAt: new Date().toISOString()
         }, { merge: true }));
 
-        syncCustomerDirectoryFromSales();
-        const ops = [];
-        salesRecords.forEach((s) => {
-          if (!s || !s.id) return;
-          ops.push({ ref: doc(db, 'stores', storeId, 'sales', String(s.id)), data: s });
+        const custMap = new Map();
+        (Array.isArray(targetCustomers) ? targetCustomers : []).forEach((c) => {
+          const name = (c?.name || '').trim();
+          if (name) custMap.set(sanitizeDocId(name), { ...c, name });
         });
-        customerRecords.forEach((c) => {
-          if (!c || !c.name) return;
-          ops.push({ ref: doc(db, 'stores', storeId, 'customers', sanitizeDocId(c.name)), data: c });
+        (Array.isArray(targetSales) ? targetSales : []).forEach((s) => {
+          const name = (s?.customerName || '').trim();
+          if (!name) return;
+          const cid = sanitizeDocId(name);
+          const prev = custMap.get(cid) || { name, phone: '', updatedAt: new Date().toISOString() };
+          if (s.customerPhone) prev.phone = s.customerPhone;
+          if (s.updatedAt) prev.updatedAt = s.updatedAt;
+          custMap.set(cid, prev);
+        });
+
+        const ops = [];
+        (Array.isArray(targetSales) ? targetSales : []).forEach((s) => {
+          if (!s || !s.id) return;
+          const clean = { ...s };
+          delete clean._draft;
+          ops.push({ ref: doc(db, 'users', uid, 'sales', String(clean.id)), data: clean });
+        });
+        custMap.forEach((c, cid) => {
+          ops.push({ ref: doc(db, 'users', uid, 'customers', cid), data: c });
         });
 
         for (let i = 0; i < ops.length; i += 400) {
@@ -2675,8 +2618,8 @@
         }
       }
 
-      async function clearFirestoreLedger(userEmail) {
-        const { salesCol, customersCol } = getStoreRefs(userEmail);
+      async function clearFirestoreLedger(uid) {
+        const { salesCol, customersCol } = getUserRefs(uid);
         const db = initFirebaseServices();
         const [salesSnap, custSnap] = await Promise.all([getDocs(salesCol), getDocs(customersCol)]);
         const refs = [];
@@ -2690,22 +2633,178 @@
       }
 
       // ==========================================
-      // ENTER / SWITCH / LOGOUT GMAIL SESSION
+      // ONE-TIME LEGACY DATA DETECTION & IMPORT
       // ==========================================
-      async function startGmailSession(sessionObj) {
-        const email = normalizeEmail(sessionObj.email);
-        currentUser = {
-          email,
-          displayName: sessionObj.displayName || email.split('@')[0],
-          photoURL: sessionObj.photoURL || '',
-          authMode: 'firestore'
-        };
+      function hideLegacyImportUI() {
+        el('legacyImportBanner')?.classList.add('hidden');
+        el('settingsLegacyImportWrap')?.classList.add('hidden');
+      }
 
+      function showLegacyImportUI(payload) {
+        const salesCount = payload.sales.length;
+        const custCount = payload.customers.length;
+        const sources = payload.sources.join(' & ');
+        const msg = `Found ${salesCount} bill${salesCount === 1 ? '' : 's'} and ${custCount} customer${custCount === 1 ? '' : 's'} in ${sources}. Click to copy them safely into your Google account.`;
+        if (el('legacyImportSummary')) el('legacyImportSummary').textContent = msg;
+        if (el('settingsLegacyImportText')) el('settingsLegacyImportText').textContent = msg;
+        el('legacyImportBanner')?.classList.remove('hidden');
+        el('settingsLegacyImportWrap')?.classList.remove('hidden');
+      }
+
+      async function checkForLegacyData(uid) {
+        const flagKey = `pcf_legacy_imported_${uid}`;
         try {
-          localStorage.setItem(GLOBAL_KEYS.ACTIVE_SESSION, JSON.stringify(currentUser));
-        } catch {
-          // Ignore
+          if (localStorage.getItem(flagKey) === '1') {
+            hideLegacyImportUI();
+            return;
+          }
+        } catch { /* ignore */ }
+
+        const salesMap = new Map();
+        const customersMap = new Map();
+        let foundCatalog = null;
+        let foundSettings = null;
+        const sources = [];
+
+        // 1. Check localStorage legacy keys (pcf_sales_*, pcf_customers_*, pcf_products_*, pcf_settings_*)
+        let localFound = false;
+        try {
+          for (let i = 0; i < localStorage.length; i++) {
+            const key = localStorage.key(i) || '';
+            if (key.startsWith('pcf_sales_')) {
+              const arr = JSON.parse(localStorage.getItem(key) || '[]');
+              if (Array.isArray(arr) && arr.length > 0) {
+                arr.forEach((s) => { if (s && s.id) salesMap.set(String(s.id), s); });
+                localFound = true;
+              }
+            } else if (key.startsWith('pcf_customers_')) {
+              const arr = JSON.parse(localStorage.getItem(key) || '[]');
+              if (Array.isArray(arr) && arr.length > 0) {
+                arr.forEach((c) => { if (c && c.name) customersMap.set(sanitizeDocId(c.name), c); });
+                localFound = true;
+              }
+            } else if (key.startsWith('pcf_products_')) {
+              const arr = JSON.parse(localStorage.getItem(key) || '[]');
+              if (Array.isArray(arr) && arr.length > 0 && !foundCatalog) {
+                foundCatalog = arr;
+              }
+            } else if (key.startsWith('pcf_settings_')) {
+              const obj = JSON.parse(localStorage.getItem(key) || 'null');
+              if (obj && typeof obj === 'object' && !foundSettings) {
+                foundSettings = obj;
+              }
+            }
+          }
+        } catch { /* ignore parse errors */ }
+        if (localFound) sources.push('this device');
+
+        // 2. Check legacy Firestore store: stores/sidhuxmjutt_gmail_com
+        let cloudFound = false;
+        if (navigator.onLine) {
+          try {
+            const db = initFirebaseServices();
+            const legacyStoreRef = doc(db, 'stores', LEGACY_STORE_ID);
+            const [storeSnap, salesSnap, custSnap] = await Promise.all([
+              getDoc(legacyStoreRef).catch(() => null),
+              getDocs(collection(db, 'stores', LEGACY_STORE_ID, 'sales')).catch(() => null),
+              getDocs(collection(db, 'stores', LEGACY_STORE_ID, 'customers')).catch(() => null)
+            ]);
+
+            if (storeSnap && storeSnap.exists()) {
+              const d = storeSnap.data() || {};
+              if (d.appSettings && typeof d.appSettings === 'object') {
+                foundSettings = d.appSettings;
+                cloudFound = true;
+              }
+              if (Array.isArray(d.productCatalog) && d.productCatalog.length > 0) {
+                foundCatalog = d.productCatalog;
+                cloudFound = true;
+              }
+            }
+            if (salesSnap && !salesSnap.empty) {
+              salesSnap.forEach((docSnap) => {
+                const s = docSnap.data();
+                if (s && typeof s === 'object') {
+                  const id = String(s.id || docSnap.id);
+                  salesMap.set(id, { ...s, id });
+                  cloudFound = true;
+                }
+              });
+            }
+            if (custSnap && !custSnap.empty) {
+              custSnap.forEach((docSnap) => {
+                const c = docSnap.data();
+                if (c && c.name) {
+                  customersMap.set(sanitizeDocId(c.name), c);
+                  cloudFound = true;
+                }
+              });
+            }
+          } catch {
+            // Silently ignore if legacy store is unavailable or locked by rules
+          }
         }
+        if (cloudFound) sources.push(`old store (${LEGACY_STORE_ID})`);
+
+        const hasMeaningfulData = salesMap.size > 0 || customersMap.size > 0;
+        if (!hasMeaningfulData) {
+          hideLegacyImportUI();
+          return;
+        }
+
+        detectedLegacyPayload = {
+          sales: Array.from(salesMap.values()),
+          customers: Array.from(customersMap.values()),
+          productCatalog: foundCatalog,
+          appSettings: foundSettings,
+          sources
+        };
+        showLegacyImportUI(detectedLegacyPayload);
+      }
+
+      async function runLegacyImport() {
+        if (!currentUser || !currentUser.uid || !detectedLegacyPayload) return;
+        const btn1 = el('legacyImportBtn');
+        const btn2 = el('settingsLegacyImportBtn');
+        [btn1, btn2].forEach((b) => {
+          if (b) { b.disabled = true; b.textContent = 'Importing...'; }
+        });
+        try {
+          const { sales, customers, productCatalog: oldCat, appSettings: oldSet } = detectedLegacyPayload;
+          await importAllDataToFirestore(
+            sales,
+            customers,
+            oldCat || productCatalog,
+            oldSet ? { ...createDefaultSettings(currentUser.email), ...oldSet } : appSettings
+          );
+          try {
+            localStorage.setItem(`pcf_legacy_imported_${currentUser.uid}`, '1');
+          } catch { /* ignore */ }
+          detectedLegacyPayload = null;
+          hideLegacyImportUI();
+          showToast(`Imported ${sales.length} bill${sales.length === 1 ? '' : 's'} & ${customers.length} customer${customers.length === 1 ? '' : 's'} to your Google account!`, 'success');
+        } catch (err) {
+          console.error('Legacy import error:', err);
+          showToast('Could not finish import. Please check your connection and try again.', 'error');
+        } finally {
+          [btn1, btn2].forEach((b) => {
+            if (b) { b.disabled = false; b.textContent = 'Import Old Data to My Google Account'; }
+          });
+        }
+      }
+
+      // ==========================================
+      // ENTER / SIGN OUT GOOGLE SESSION
+      // ==========================================
+      async function startGoogleSession(firebaseUser) {
+        const uid = firebaseUser.uid;
+        const email = normalizeEmail(firebaseUser.email || '');
+        currentUser = {
+          uid,
+          email,
+          displayName: firebaseUser.displayName || (email ? email.split('@')[0] : 'Owner'),
+          photoURL: firebaseUser.photoURL || ''
+        };
 
         resetInMemoryLedger(email);
         selectedReportMonth = currentMonthKey();
@@ -2724,13 +2823,26 @@
         refreshAllUI();
         switchTab('pos');
 
-        attachFirestoreListeners(email);
+        // Immediately attach UID-scoped real-time Firestore listeners
+        attachFirestoreListeners(uid, email);
+
+        // Save basic profile metadata without overwriting existing catalog/settings
+        const { settingsDoc } = getUserRefs(uid);
+        trackWrite(setDoc(settingsDoc, {
+          email,
+          displayName: currentUser.displayName,
+          photoURL: currentUser.photoURL,
+          lastLogin: new Date().toISOString()
+        }, { merge: true }));
+
+        // Check for legacy data to offer one-time import button
+        checkForLegacyData(uid);
       }
 
       function updateHeaderUserUI() {
         if (!currentUser) return;
         const email = currentUser.email;
-        const initial = (email[0] || 'G').toUpperCase();
+        const initial = (currentUser.displayName || email || 'G')[0].toUpperCase();
         if (el('headerGmailText')) el('headerGmailText').textContent = email;
         if (el('salesOwnerGmailLabel')) el('salesOwnerGmailLabel').textContent = email;
 
@@ -2745,16 +2857,16 @@
 
         const infoBox = el('settingsAccountInfoBox');
         if (infoBox) {
-          infoBox.innerHTML = `<strong>Signed in as:</strong> ${escapeHtml(email)}<br><span style="font-size:0.75rem; opacity:0.85;">Mode: Firebase Cloud Firestore Sync &bull; Backup Email: ${escapeHtml(appSettings.backupEmail || email)}</span>`;
+          infoBox.innerHTML = `<strong>Signed in as:</strong> ${escapeHtml(currentUser.displayName || email)} (${escapeHtml(email)})<br><span style="font-size:0.75rem; opacity:0.85;">Google Account UID Sync &bull; Backup Email: ${escapeHtml(appSettings.backupEmail || email)}</span>`;
         }
       }
 
-      async function logoutAndSwitchGmail(prefillEmail = '') {
+      async function handleGoogleSignOut() {
         detachFirestoreListeners();
         try {
-          localStorage.removeItem(GLOBAL_KEYS.ACTIVE_SESSION);
-        } catch {
-          // Ignore
+          if (firebaseAuth) await signOut(firebaseAuth);
+        } catch (err) {
+          console.error('Sign-out error:', err);
         }
 
         closeAccountSwitcherModal();
@@ -2767,41 +2879,24 @@
         el('appShell')?.classList.add('hidden');
         el('loginScreen')?.classList.remove('hidden');
         el('loginError')?.classList.add('hidden');
-        if (el('loginGmail')) el('loginGmail').value = prefillEmail;
-        if (el('loginPin')) el('loginPin').value = '';
-        renderSavedAccountsOnLogin();
+        showToast('Signed out of your Google account.', 'info');
       }
 
       window.openAccountSwitcherModal = function () {
         if (!currentUser) return;
         const currEl = el('switcherCurrentAccount');
         if (currEl) {
-          const modeLabel = 'Firebase Cloud Firestore';
           currEl.innerHTML = `
-            <div style="font-weight:800; font-size:0.9rem;">Active: ${escapeHtml(currentUser.email)}</div>
-            <div style="font-size:0.75rem; margin-top:0.2rem;">${modeLabel} &bull; ${salesRecords.length} Bills in this ledger</div>
+            <div style="display:flex; align-items:center; gap:0.65rem;">
+              ${currentUser.photoURL ? `<img src="${escapeHtml(currentUser.photoURL)}" alt="" referrerpolicy="no-referrer" style="width:38px; height:38px; border-radius:999px; object-fit:cover;" />` : ''}
+              <div class="min-w-0">
+                <div style="font-weight:800; font-size:0.9rem;">${escapeHtml(currentUser.displayName || currentUser.email)}</div>
+                <div style="font-size:0.75rem; word-break:break-all;">${escapeHtml(currentUser.email)}</div>
+                <div style="font-size:0.72rem; margin-top:0.15rem; opacity:0.85;">${salesRecords.length} Bills synced to your Google account</div>
+              </div>
+            </div>
           `;
         }
-
-        const all = getSavedAccounts();
-        const others = Object.keys(all).filter((e) => e !== currentUser.email);
-        const wrap = el('switcherOtherAccountsWrap');
-        if (wrap) {
-          if (others.length === 0) {
-            wrap.innerHTML = `<p style="margin:0; font-size:0.8rem; color:var(--slate-500);">No other Gmail accounts saved on this device yet. Click "Switch Gmail / Logout" below to sign into another Gmail.</p>`;
-          } else {
-            wrap.innerHTML = `<div class="label-text">Switch to Another Saved Gmail</div>` + others.map((email) => `
-              <button type="button" class="saved-account-chip" data-switch-to="${escapeHtml(email)}">
-                <span style="display:flex; align-items:center; gap:0.55rem; min-width:0;">
-                  <span class="gmail-avatar" style="width:28px; height:28px; font-size:0.75rem;">${escapeHtml((email[0] || 'G').toUpperCase())}</span>
-                  <span class="gmail-pill-email" style="font-weight:700; font-size:0.84rem;">${escapeHtml(email)}</span>
-                </span>
-                <span style="font-size:0.74rem; font-weight:800; color:var(--indigo-700);">Switch →</span>
-              </button>
-            `).join('');
-          }
-        }
-
         el('accountSwitcherModal')?.classList.remove('hidden');
       };
 
@@ -2810,19 +2905,11 @@
       };
 
       safeOn('userProfileBtn', 'click', openAccountSwitcherModal);
-      safeOn('switchAccountHeaderBtn', 'click', openAccountSwitcherModal);
-      safeOn('logoutSwitchBtn', 'click', () => {
-        logoutAndSwitchGmail('');
-        showToast('Signed out. Enter another Gmail to switch ledger.', 'info');
-      });
-
-      safeOn('switcherOtherAccountsWrap', 'click', (e) => {
-        const btn = e.target.closest('[data-switch-to]');
-        if (!btn) return;
-        const targetEmail = btn.getAttribute('data-switch-to');
-        logoutAndSwitchGmail(targetEmail || '');
-        showToast(`Enter PIN or Google Sign-In for ${targetEmail}`, 'info');
-      });
+      safeOn('switchAccountHeaderBtn', 'click', handleGoogleSignOut);
+      safeOn('settingsSignOutBtn', 'click', handleGoogleSignOut);
+      safeOn('logoutSwitchBtn', 'click', handleGoogleSignOut);
+      safeOn('legacyImportBtn', 'click', runLegacyImport);
+      safeOn('settingsLegacyImportBtn', 'click', runLegacyImport);
 
       // ==========================================
       // TAB NAVIGATION
@@ -3851,147 +3938,59 @@
       };
 
       // ==========================================
-      // LOGIN EVENTS (GOOGLE AUTH + OFFLINE GMAIL)
+      // GOOGLE SIGN-IN (POPUP + REDIRECT FALLBACK)
       // ==========================================
-      safeOn('togglePinBtn', 'click', () => {
-        const pinInput = el('loginPin');
-        const btn = el('togglePinBtn');
-        if (!pinInput || !btn) return;
-        if (pinInput.type === 'password') {
-          pinInput.type = 'text';
-          btn.textContent = 'Hide';
-        } else {
-          pinInput.type = 'password';
-          btn.textContent = 'Show';
-        }
-      });
-
-      safeOn('savedAccountsList', 'click', (e) => {
-        const forgetBtn = e.target.closest('[data-forget-gmail]');
-        if (forgetBtn) {
-          const email = forgetBtn.getAttribute('data-forget-gmail');
-          removeSavedAccount(email);
-          renderSavedAccountsOnLogin();
-          showToast(`Removed ${email} from quick login list (data preserved in storage).`, 'info');
-          return;
-        }
-        const pickBtn = e.target.closest('[data-pick-gmail]');
-        if (pickBtn) {
-          const email = pickBtn.getAttribute('data-pick-gmail');
-          if (el('loginGmail')) el('loginGmail').value = email;
-          el('loginPin')?.focus();
-        }
-      });
-
-      safeOn('gmailLoginForm', 'submit', async (e) => {
-        e.preventDefault();
+      function showLoginError(message) {
         const errEl = el('loginError');
-        const emailRaw = el('loginGmail')?.value || '';
-        const pin = (el('loginPin')?.value || '').trim();
-        const check = validateGmailOrWorkspace(emailRaw);
+        if (!errEl) return;
+        errEl.textContent = message;
+        errEl.classList.remove('hidden');
+      }
 
-        if (!check.ok) {
-          if (errEl) {
-            errEl.textContent = check.reason;
-            errEl.classList.remove('hidden');
-          }
-          return;
-        }
-        if (pin.length < 4) {
-          if (errEl) {
-            errEl.textContent = 'Please enter a PIN / Password of at least 4 characters.';
-            errEl.classList.remove('hidden');
-          }
-          return;
-        }
+      function isMobileOrInAppBrowser() {
+        const ua = navigator.userAgent || '';
+        return /android|iphone|ipad|ipod|wv|fbav|fban|instagram|line|whatsapp/i.test(ua);
+      }
 
-        const email = check.email;
-        const accounts = getSavedAccounts();
-        const existing = accounts[email];
-        const pinHash = hashPin(email, pin);
-        const submitBtn = e.target.querySelector('button[type="submit"]');
-        const originalBtnText = submitBtn ? submitBtn.textContent : '';
-
-        if (submitBtn) {
-          submitBtn.disabled = true;
-          submitBtn.textContent = 'Connecting...';
-        }
+      safeOn('googleSignInBtn', 'click', async () => {
+        const btn = el('googleSignInBtn');
+        const label = el('googleSignInBtnLabel');
+        el('loginError')?.classList.add('hidden');
+        if (btn) btn.disabled = true;
+        if (label) label.textContent = 'Signing in...';
 
         try {
-          const { storeDoc } = getStoreRefs(email);
-          let isNew = !existing;
-          let cloudExists = false;
+          initFirebaseServices();
+          try {
+            await signInWithPopup(firebaseAuth, googleProvider);
+          } catch (popupErr) {
+            const code = popupErr?.code || '';
+            const shouldFallback =
+              code === 'auth/popup-blocked' ||
+              code === 'auth/operation-not-supported-in-this-environment' ||
+              code === 'auth/web-storage-unsupported' ||
+              (code === 'auth/cancelled-popup-request' && isMobileOrInAppBrowser());
 
-          if (navigator.onLine) {
-            try {
-              const snap = await getDoc(storeDoc);
-              if (snap.exists()) {
-                cloudExists = true;
-                isNew = false;
-                const data = snap.data() || {};
-                if (data.pinHash && data.pinHash !== pinHash) {
-                  if (errEl) {
-                    errEl.textContent = `Incorrect PIN / Password for ${email}.`;
-                    errEl.classList.remove('hidden');
-                  }
-                  return;
-                }
-                if (!data.pinHash) {
-                  await setDoc(storeDoc, { pinHash, updatedAt: new Date().toISOString() }, { merge: true });
-                }
-              }
-            } catch (cloudErr) {
-              console.warn('Firestore login lookup fallback:', cloudErr);
-              if (existing && existing.pinHash && existing.pinHash !== pinHash) {
-                if (errEl) {
-                  errEl.textContent = `Incorrect PIN / Password for ${email}.`;
-                  errEl.classList.remove('hidden');
-                }
-                return;
-              }
-            }
-          } else {
-            if (existing && existing.pinHash && existing.pinHash !== pinHash) {
-              if (errEl) {
-                errEl.textContent = `Incorrect PIN / Password for ${email}.`;
-                errEl.classList.remove('hidden');
-              }
+            if (shouldFallback) {
+              await signInWithRedirect(firebaseAuth, googleProvider);
               return;
             }
+            if (code === 'auth/popup-closed-by-user') {
+              showLoginError('Google Sign-In popup was closed before completing. Please try again.');
+              return;
+            }
+            throw popupErr;
           }
-
-          if (!cloudExists && !existing) {
-            await trackWrite(setDoc(storeDoc, {
-              email,
-              pinHash,
-              productCatalog: [...DEFAULT_CATALOG],
-              appSettings: createDefaultSettings(email),
-              createdAt: new Date().toISOString(),
-              updatedAt: new Date().toISOString(),
-              lastLogin: new Date().toISOString()
-            }, { merge: true }));
-          } else if (cloudExists) {
-            trackWrite(setDoc(storeDoc, { lastLogin: new Date().toISOString() }, { merge: true }));
+        } catch (err) {
+          console.error('Google Sign-In error:', err);
+          if (err?.code === 'auth/unauthorized-domain') {
+            showLoginError(`Domain not authorized in Firebase Auth. Add "${window.location.hostname}" under Authentication → Settings → Authorized domains.`);
+          } else {
+            showLoginError(err?.message || 'Could not sign in with Google. Check your internet connection and try again.');
           }
-
-          errEl?.classList.add('hidden');
-          saveAccountRecord({
-            email,
-            displayName: existing?.displayName || email.split('@')[0],
-            photoURL: existing?.photoURL || '',
-            authMode: 'firestore',
-            pinHash,
-            createdAt: existing?.createdAt || new Date().toISOString(),
-            lastLogin: new Date().toISOString()
-          });
-
-          await startGmailSession({ email, authMode: 'firestore' });
-          showToast(isNew ? `New cloud store created for ${email} (#PCF-1001)!` : `Welcome back, ${email}! Live sync active.`, 'success');
         } finally {
-          if (submitBtn) {
-            submitBtn.disabled = false;
-            submitBtn.textContent = originalBtnText;
-          }
+          if (btn) btn.disabled = false;
+          if (label) label.textContent = 'Sign in with Google';
         }
       });
 
@@ -4256,41 +4255,18 @@
         }
       });
 
-      safeOn('updatePinForm', 'submit', async (e) => {
-        e.preventDefault();
-        if (!currentUser) return;
-        const newPin = (el('settingNewPin')?.value || '').trim();
-        if (newPin.length < 4) {
-          showToast('PIN must be at least 4 characters.', 'warning');
-          return;
-        }
-        const newHash = hashPin(currentUser.email, newPin);
-        const accounts = getSavedAccounts();
-        const existing = accounts[currentUser.email] || { email: currentUser.email, createdAt: new Date().toISOString() };
-        existing.pinHash = newHash;
-        existing.authMode = 'firestore';
-        existing.lastLogin = new Date().toISOString();
-        saveAccountRecord(existing);
-        const { storeDoc } = getStoreRefs(currentUser.email);
-        await trackWrite(setDoc(storeDoc, {
-          pinHash: newHash,
-          updatedAt: new Date().toISOString()
-        }, { merge: true }));
-        if (el('settingNewPin')) el('settingNewPin').value = '';
-        showToast(`PIN updated & synced for ${currentUser.email}!`, 'success');
-      });
-
       safeOn('clearLedgerBtn', 'click', () => {
-        if (!currentUser) return;
+        if (!currentUser || !currentUser.uid) return;
         openConfirmModal(
           `Clear ${currentUser.email} Ledger?`,
-          `This deletes ALL sales & Khata records ONLY for ${currentUser.email} and resets to Rs. 0 and #PCF-1001. Other Gmail accounts are untouched.`,
+          `This deletes ALL sales & Khata records ONLY for ${currentUser.email} and resets to Rs. 0 and #PCF-1001. Other Google accounts are untouched.`,
           async () => {
+            const uid = currentUser.uid;
             const email = currentUser.email;
             salesRecords = [];
             customerRecords = [];
             refreshAllUI();
-            await clearFirestoreLedger(email);
+            await clearFirestoreLedger(uid);
             showToast(`Ledger cleared for ${email}. Ready at #PCF-1001.`, 'info');
           }
         );
@@ -4313,22 +4289,36 @@
       });
 
       // ==========================================
-      // BOOT APPLICATION
+      // BOOT APPLICATION (FIREBASE AUTH LISTENER)
       // ==========================================
       initPWA();
-      renderSavedAccountsOnLogin();
+      initFirebaseServices();
 
-      try {
-        const rawSession = localStorage.getItem(GLOBAL_KEYS.ACTIVE_SESSION);
-        if (rawSession) {
-          const sess = JSON.parse(rawSession);
-          if (sess && sess.email) {
-            startGmailSession(sess);
-          }
+      const authNote = el('authLoadingNote');
+      if (authNote) authNote.classList.remove('hidden');
+
+      getRedirectResult(firebaseAuth).catch((err) => {
+        console.warn('Redirect sign-in error:', err);
+        if (err?.code === 'auth/unauthorized-domain') {
+          showLoginError(`Domain not authorized in Firebase Auth. Add "${window.location.hostname}" under Authentication → Settings → Authorized domains.`);
+        } else if (err?.message) {
+          showLoginError(err.message);
         }
-      } catch {
-        // Stay on Gmail Login screen
-      }
+      });
+
+      onAuthStateChanged(firebaseAuth, async (user) => {
+        if (authNote) authNote.classList.add('hidden');
+        if (user) {
+          await startGoogleSession(user);
+        } else {
+          detachFirestoreListeners();
+          currentUser = null;
+          resetInMemoryLedger('');
+          el('appShell')?.classList.add('hidden');
+          el('loginScreen')?.classList.remove('hidden');
+          updateSyncIndicator(navigator.onLine ? 'synced' : 'offline');
+        }
+      });
     })();
   </script>
 </body>
